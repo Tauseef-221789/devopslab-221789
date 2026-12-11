@@ -1,0 +1,16 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: flight-delay-backend
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build:
+      context: .
+    container_name: flight-delay-frontend
+    ports:
+      - "4200:4200"
+    depends_on:
+      - backend

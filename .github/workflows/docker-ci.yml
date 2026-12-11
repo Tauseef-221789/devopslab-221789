@@ -1,0 +1,64 @@
+name: Docker Build and Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install and test Flask backend
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pytest -q
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Angular frontend
+        run: npm run build -- --configuration production
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Start full stack
+        run: docker compose up -d
+
+      - name: Verify API response
+        run: |
+          python - <<'PY'
+          import time, urllib.request
+          last_error = None
+          for _ in range(30):
+              try:
+                  with urllib.request.urlopen('http://localhost:5000/api/health', timeout=2) as response:
+                      assert response.status == 200
+                      print(response.read().decode())
+                      break
+              except Exception as error:
+                  last_error = error
+                  time.sleep(1)
+          else:
+              raise RuntimeError(f"Backend did not become healthy: {last_error}")
+          PY
+
+      - name: Stop services
+        if: always()
+        run: docker compose down

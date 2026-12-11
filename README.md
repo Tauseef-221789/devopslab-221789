@@ -11,3 +11,49 @@ This is an Angular (v17+) web application that reproduces and presents the metho
 2. Push to the `main` branch or run **Deploy to GitHub Pages** from the **Actions** tab.
 
 The workflow builds the Angular app with the repository path as its base URL and deploys it to GitHub Pages. The published site URL appears in the deployment job summary.
+
+## Lab 13 — Angular + Flask with Docker and GitHub Actions
+
+This repository keeps the existing flight-delay benchmark and adds a REST API and container setup.
+
+### Run locally without Docker
+
+```powershell
+cd backend
+py -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python app.py
+```
+
+In a second terminal:
+
+```powershell
+npm start
+```
+
+Open `http://localhost:4200`. The Flask health endpoint is `http://localhost:5000/api/health`.
+
+### Run the complete stack with Docker Compose
+
+```powershell
+docker compose up --build
+```
+
+Open `http://localhost:4200`. Stop and remove the services with:
+
+```powershell
+docker compose down
+```
+
+### API endpoints
+
+- `GET /` — backend welcome response
+- `GET /api/hello` — integration response used by the Angular button
+- `GET /api/health` — container health response
+
+### Automated verification
+
+The backend tests run with `pytest` from `backend/`. `.github/workflows/docker-ci.yml` checks out the repository, tests Flask, builds Angular, builds both Docker images, starts Compose, and requests `/api/health` on every push and pull request.
+
+The existing `.github/workflows/deploy.yml` separately publishes the static Angular app to GitHub Pages. A successful Docker build proves that the configured containers build; it does not prove model accuracy or public deployment.

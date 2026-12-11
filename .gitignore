@@ -2,8 +2,13 @@ node_modules/
 dist/
 .angular/
 .env
+.env.*
 *.log
 .idea/
 .vscode/
 .DS_Store
-node_modules
+newreq.pdf.txt
+src/assets/paper.pdf.txt
+venv/
+__pycache__/
+*.pyc

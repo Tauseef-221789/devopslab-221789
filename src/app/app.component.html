@@ -1,6 +1,28 @@
 <app-header></app-header>
 
 <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <section class="mb-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Backend integration status">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="font-semibold text-slate-900">Flask API connection</h2>
+        <p class="text-sm text-slate-500">Test the REST API used by this application.</p>
+      </div>
+      <button type="button" (click)="getFlaskMessage()"
+        class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">
+        Connect to Flask
+      </button>
+    </div>
+    @if (flaskStatus() !== 'idle') {
+      <p class="mt-4 rounded-lg px-3 py-2 text-sm"
+        [class.bg-green-50]="flaskStatus() === 'success'"
+        [class.text-green-800]="flaskStatus() === 'success'"
+        [class.bg-red-50]="flaskStatus() === 'error'"
+        [class.text-red-800]="flaskStatus() === 'error'">
+        {{ flaskMessage() }}
+      </p>
+    }
+  </section>
+
   <app-quick-metrics></app-quick-metrics>
 
   <section class="mt-12">
