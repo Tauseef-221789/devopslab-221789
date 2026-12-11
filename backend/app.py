@@ -1,8 +1,29 @@
-from flask import Flask, jsonify
+import csv
+import os
+
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": ["http://localhost:4200", "http://127.0.0.1:4200"]}})
+
+RESULTS_FILE = os.path.join(os.path.dirname(__file__), "flight_delay_results.csv")
+
+
+def load_results():
+    with open(RESULTS_FILE, newline="", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+
+    numeric_fields = (
+        "train_rows", "cv_accuracy", "cv_accuracy_std", "cv_f1_macro", "cv_mcc",
+        "cv_roc_auc", "test_accuracy", "test_precision_macro", "test_recall_macro",
+        "test_f1_macro", "test_f1_weighted", "test_mcc", "test_roc_auc", "seconds"
+    )
+    for row in rows:
+        for field in numeric_fields:
+            row[field] = float(row[field])
+        row["train_rows"] = int(row["train_rows"])
+    return rows
 
 
 @app.route("/")
@@ -17,7 +38,60 @@ def home():
 def health():
     return jsonify({
         "message": "Flask backend is healthy",
-        "status": "success"
+        "status": "success",
+        "source": "CSV benchmark results"
+    })
+
+
+@app.route("/api/results")
+def results():
+    rows = load_results()
+    setting = request.args.get("setting", "paper_style")
+    model = request.args.get("model")
+
+    filtered = [row for row in rows if row["Setting"] == setting]
+    if model:
+        filtered = [row for row in filtered if row["Model"].lower() == model.lower()]
+
+    if not filtered:
+        return jsonify({"status": "error", "message": "No benchmark rows match the requested filters."}), 404
+
+    best = max(filtered, key=lambda row: row["test_accuracy"])
+    average_accuracy = sum(row["test_accuracy"] for row in filtered) / len(filtered)
+
+    return jsonify({
+        "status": "success",
+        "source": "backend/flight_delay_results.csv",
+        "setting": setting,
+        "count": len(filtered),
+        "average_test_accuracy": round(average_accuracy, 4),
+        "best": best,
+        "results": filtered,
+    })
+
+
+@app.route("/api/summary")
+def summary():
+    rows = load_results()
+    paper_rows = [row for row in rows if row["Setting"] == "paper_style"]
+    pre_departure_rows = [row for row in rows if row["Setting"] == "pre_departure"]
+    best_paper = max(paper_rows, key=lambda row: row["test_accuracy"])
+    best_pre_departure = max(pre_departure_rows, key=lambda row: row["test_accuracy"])
+
+    return jsonify({
+        "status": "success",
+        "source": "backend/flight_delay_results.csv",
+        "experiment_count": len(rows),
+        "paper_style_count": len(paper_rows),
+        "pre_departure_count": len(pre_departure_rows),
+        "best_paper": best_paper,
+        "best_pre_departure": best_pre_departure,
+        "published_comparison": {
+            "accuracy": 0.90,
+            "f1_macro": 0.90,
+            "mcc": 0.73,
+            "roc_auc": 0.87,
+        },
     })
 
 

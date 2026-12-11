@@ -57,3 +57,14 @@ docker compose down
 The backend tests run with `pytest` from `backend/`. `.github/workflows/docker-ci.yml` checks out the repository, tests Flask, builds Angular, builds both Docker images, starts Compose, and requests `/api/health` on every push and pull request.
 
 The existing `.github/workflows/deploy.yml` separately publishes the static Angular app to GitHub Pages. A successful Docker build proves that the configured containers build; it does not prove model accuracy or public deployment.
+
+## Redesigned research dashboard
+
+The Angular frontend is a backend-driven research dashboard. It no longer reads the benchmark table directly from a static frontend CSV.
+
+- `GET /api/summary` returns the experiment count and strongest paper/pre-departure configurations.
+- `GET /api/results?setting=paper_style` returns the 18 published-style benchmark rows.
+- `GET /api/results?setting=pre_departure` returns the 18 stricter pre-departure benchmark rows.
+- The Flask backend reads `backend/flight_delay_results.csv` and includes it in the Docker image.
+
+The dashboard has desktop and mobile layouts, model ranking bars, detailed metrics, published-paper comparisons, setting tabs, loading feedback, and API error feedback.

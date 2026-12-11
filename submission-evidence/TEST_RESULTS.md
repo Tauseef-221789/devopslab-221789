@@ -10,7 +10,7 @@ Result:
 
 ```text
 ...                                                                      [100%]
-3 passed in 0.09s
+6 passed in 0.06s
 ```
 
 ## Full-stack runtime
@@ -41,3 +41,12 @@ Result:
 - `mobile-app.png`
 - `github-actions.png`
 - `github-pages.png`
+
+## Backend-driven redesign verification
+
+- Angular production build: passed
+- Flask API tests: `6 passed in 0.06s`
+- Live summary endpoint: 36 experiments
+- Live paper-style result count: 18
+- Live best paper-style test accuracy: 0.907 by Random Forest with RandomOverSampler
+- Desktop, pre-departure, and mobile screenshots captured.
