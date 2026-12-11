@@ -5,7 +5,10 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": ["http://localhost:4200", "http://127.0.0.1:4200"]}})
+CORS(app, resources={r"/api/*": {"origins": [
+    "http://localhost:4200",
+    "http://127.0.0.1:4200",
+]}})
 
 RESULTS_FILE = os.path.join(os.path.dirname(__file__), "flight_delay_results.csv")
 
