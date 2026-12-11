@@ -59,3 +59,12 @@ Result:
 - The UI contains no synthetic prediction, duration, or explanation output.
 - Desktop screenshot: `two-stage-desktop.png`
 - Mobile screenshot: `two-stage-mobile.png`
+
+## Latest GitHub verification
+
+- Commit: `ee40182`
+- Docker Build and Tests: completed successfully
+- Deploy to GitHub Pages: completed successfully
+- Latest Actions screenshot: `latest-github-actions.png`
+- Latest Pages screenshot: `latest-github-pages.png`
+- Pages correctly disclosed that the Flask API is unavailable outside the local Docker stack.
