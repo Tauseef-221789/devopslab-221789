@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 
 interface BenchmarkRow {
   Setting: string;
@@ -46,7 +47,7 @@ interface ResultsResponse {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, FormsModule],
   templateUrl: './app.component.html',
   styles: []
 })
@@ -57,6 +58,15 @@ export class AppComponent implements OnInit {
   selectedSetting = signal<'paper_style' | 'pre_departure'>('paper_style');
   apiStatus = signal<'loading' | 'connected' | 'error'>('loading');
   errorMessage = signal('');
+  stagedPayload = {
+    scheduled_hour: 12,
+    distance_miles: 800,
+    carrier: 'AA',
+    origin: 'DFW',
+    destination: 'LAX'
+  };
+  stagedStatus = signal<'idle' | 'loading' | 'unavailable' | 'validation-error'>('idle');
+  stagedMessage = signal('');
 
   constructor(private http: HttpClient) {}
 
@@ -106,5 +116,26 @@ export class AppComponent implements OnInit {
 
   getConfidence(row: BenchmarkRow): number {
     return Math.max(0, 100 - row.cv_accuracy_std * 100);
+  }
+
+  predictStaged(): void {
+    this.stagedStatus.set('loading');
+    this.stagedMessage.set('Validating inputs and checking model availability…');
+    this.http.post<{ status: string; message: string }>(this.apiUrl('/api/predict/staged'), this.stagedPayload).subscribe({
+      next: () => {
+        this.stagedStatus.set('unavailable');
+        this.stagedMessage.set('The model endpoint returned no prediction artifact.');
+      },
+      error: (error) => {
+        const payload = error.error || {};
+        if (error.status === 503) {
+          this.stagedStatus.set('unavailable');
+          this.stagedMessage.set(payload.message || 'The trained staged prediction artifacts are not available.');
+        } else {
+          this.stagedStatus.set('validation-error');
+          this.stagedMessage.set(payload.message || 'The staged prediction request was rejected.');
+        }
+      }
+    });
   }
 }

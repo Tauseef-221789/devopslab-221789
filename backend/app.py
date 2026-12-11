@@ -98,6 +98,54 @@ def summary():
     })
 
 
+@app.route("/api/model-status")
+def model_status():
+    return jsonify({
+        "status": "success",
+        "stage_1_delay_classifier": "not_available",
+        "stage_2_duration_regressor": "not_available",
+        "explainable_ai": "not_available",
+        "message": "A raw flight training dataset and trained model artifacts are required. No prediction is produced without them."
+    })
+
+
+@app.route("/api/predict/staged", methods=["POST"])
+def staged_prediction():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"status": "error", "message": "Request body must be valid JSON."}), 400
+
+    required = ("scheduled_hour", "distance_miles", "carrier", "origin", "destination")
+    missing = [field for field in required if field not in payload or payload[field] in (None, "")]
+    if missing:
+        return jsonify({
+            "status": "error",
+            "message": "Missing required fields.",
+            "missing_fields": missing
+        }), 400
+
+    try:
+        scheduled_hour = float(payload["scheduled_hour"])
+        distance_miles = float(payload["distance_miles"])
+    except (TypeError, ValueError):
+        return jsonify({"status": "error", "message": "scheduled_hour and distance_miles must be numeric."}), 400
+
+    if not 0 <= scheduled_hour <= 23:
+        return jsonify({"status": "error", "message": "scheduled_hour must be between 0 and 23."}), 400
+    if distance_miles <= 0:
+        return jsonify({"status": "error", "message": "distance_miles must be greater than zero."}), 400
+
+    return jsonify({
+        "status": "unavailable",
+        "message": "Two-stage prediction is not available because no trained classifier, duration regressor, or explanation artifact is installed.",
+        "required_artifacts": [
+            "stage1_delay_classifier.joblib",
+            "stage2_duration_regressor.joblib",
+            "stage2_feature_metadata.json"
+        ]
+    }), 503
+
+
 @app.route("/api/hello")
 def hello():
     return jsonify({

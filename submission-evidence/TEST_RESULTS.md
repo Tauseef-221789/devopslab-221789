@@ -50,3 +50,12 @@ Result:
 - Live paper-style result count: 18
 - Live best paper-style test accuracy: 0.907 by Random Forest with RandomOverSampler
 - Desktop, pre-departure, and mobile screenshots captured.
+
+## Two-stage prediction verification
+
+- Flask staged-prediction tests: `9 passed in 0.06s`
+- Missing trained artifacts are reported through HTTP 503.
+- Missing input fields are reported through HTTP 400.
+- The UI contains no synthetic prediction, duration, or explanation output.
+- Desktop screenshot: `two-stage-desktop.png`
+- Mobile screenshot: `two-stage-mobile.png`

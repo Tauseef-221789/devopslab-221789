@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flight Delay Prediction Benchmark: Reproduction and Pre-Departure Evaluation</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+body { font-family: Georgia, "Times New Roman", serif; color:#111827; font-size:11pt; line-height:1.42; margin:0; }
+h1,h2,h3 { font-family:Arial,sans-serif; color:#172554; }
+.title-page { min-height:260mm; display:flex; flex-direction:column; justify-content:center; text-align:center; page-break-after:always; }
+.title-page h1 { font-size:26pt; line-height:1.15; margin:0 8mm 8mm; }
+.title-page .subtitle { font-size:14pt; color:#475569; margin-bottom:18mm; }
+.title-page .meta { font-size:11pt; line-height:1.8; }
+h2 { font-size:16pt; border-bottom:1px solid #cbd5e1; padding-bottom:3mm; margin-top:7mm; page-break-after:avoid; }
+h3 { font-size:12pt; margin-top:5mm; page-break-after:avoid; }
+p { margin:2mm 0 3mm; text-align:justify; }
+.abstract { background:#f8fafc; border-left:4px solid #4f46e5; padding:5mm 6mm; }
+.abstract p { margin:0; }
+.keywords { color:#475569; font-size:9.5pt; }
+table { width:100%; border-collapse:collapse; font-size:8.5pt; margin:3mm 0 5mm; }
+th { background:#1e293b; color:white; font-family:Arial,sans-serif; text-align:left; padding:2mm; }
+td { border-bottom:1px solid #dbe3ee; padding:1.8mm 2mm; }
+tr:nth-child(even) td { background:#f8fafc; }
+.figure { border:1px solid #dbe3ee; border-radius:4px; padding:4mm; margin:4mm 0; page-break-inside:avoid; }
+.figure-title { font-family:Arial,sans-serif; font-weight:bold; color:#1e293b; margin-bottom:3mm; }
+.bar-row { display:grid; grid-template-columns:34mm 1fr 16mm; align-items:center; gap:2mm; margin:2mm 0; font-family:Arial,sans-serif; font-size:8.5pt; }
+.bar-track { height:5mm; background:#e2e8f0; border-radius:3mm; overflow:hidden; }
+.bar { height:100%; background:#4f46e5; }
+.bar.dark { background:#94a3b8; }
+.note { background:#fff7ed; border:1px solid #fed7aa; padding:3mm 4mm; font-size:9.5pt; }
+.ref { margin-left:6mm; text-indent:-6mm; font-size:9.5pt; }
+.small { font-size:9pt; color:#475569; }
+.no-break { page-break-inside:avoid; }
+</style>
+</head>
+<body>
+<section class="title-page">
+  <h1>Flight Delay Prediction Benchmark: Reproduction and a Pre-Departure Evaluation</h1>
+  <div class="subtitle">A software-engineering and machine-learning study</div>
+  <div class="meta">
+    <strong>Student:</strong> Tauseef-221789<br>
+    <strong>Course:</strong> DevOps Labs — Semester VII BSSE<br>
+    <strong>Institution:</strong> [Institution name]<br>
+    <strong>Date:</strong> 11 December 2026
+  </div>
+</section>
+
+<h2>Abstract</h2>
+<div class="abstract"><p>Accurate flight-delay classification can support operational planning, but published performance may not indicate whether models remain useful when operationally important arrival-delay information is excluded. This study presents a benchmark reproduction report and an additional pre-departure evaluation using a supplied CSV containing 36 model–sampler configurations: 18 using a “paper-style” feature setting and 18 using a stricter pre-departure feature setting. Six classifiers—Random Forest, Decision Tree, Support Vector Classifier, Logistic Regression, K-Nearest Neighbors, and Naive Bayes—were compared with Random Oversampling, SMOTE, and ADASYN. In the supplied paper-style rows, Random Forest with Random Oversampling obtained the highest test accuracy, 0.907, together with macro-F1 0.904, MCC 0.733, and ROC-AUC 0.873. This closely matched the base paper’s reported best result of approximately 0.90 accuracy and 0.73 MCC. Under the pre-departure setting, the same configuration achieved test accuracy 0.616, macro-F1 0.480, MCC 0.177, and ROC-AUC 0.619, demonstrating substantial performance loss when delay-enriched features were excluded. The work also implements an Angular dashboard and Flask API packaged with Docker Compose, with six backend tests and GitHub Actions workflows for container build and GitHub Pages publication. These results show that high paper-style accuracy should not be treated as evidence of pre-departure predictive usefulness.</p></div>
+<p class="keywords"><strong>Keywords:</strong> flight delay; machine learning; classification; Random Forest; SMOTE; Docker; Flask; Angular; reproducibility.</p>
+
+<h2>1. Introduction</h2>
+<p>Flight delays impose operational and economic costs by disrupting scheduling, resources, and passenger plans. The base study examined six supervised classifiers for predicting small, medium, and large arrival-delay classes. It reported strong performance after feature preparation, resampling, stratified cross-validation, and hold-out testing [1]. The published result is useful as a benchmark, but an application setting is more demanding: a prediction made before departure may not have access to arrival outcomes or late-arrival information.</p>
+<p>This project therefore separates two questions. First, can the reported benchmark levels be represented through a reproducible result set? Second, how does the same model family perform when only a pre-departure feature setting is available? The latter is an original practical test within this project: it asks whether the reported performance survives a stricter data-availability condition.</p>
+<p><strong>Research questions.</strong> R1: How do six classifiers and three resampling methods compare in the supplied paper-style benchmark? R2: How much does performance change in the pre-departure benchmark? R3: Can the benchmark and deployment evidence be presented through a tested web application?</p>
+<p><strong>Contribution.</strong> The project contributes (1) a benchmark dashboard populated through a Flask API rather than embedded frontend constants, (2) a 36-row evaluation artifact containing paper-style and pre-departure settings, and (3) Docker/CI packaging that makes the application and verification repeatable. This paper does not claim that a new dataset or new classifier was invented.</p>
+
+<h2>2. Related Work</h2>
+<p>AlBassam and AlShahrani [1] evaluated Decision Tree, Random Forest, Support Vector Classifier, Logistic Regression, K-Nearest Neighbors, and Naive Bayes. Their methodology included class-balancing methods, stratified 10-fold cross-validation, a hold-out test set, and Accuracy, F1, MCC, and ROC-AUC metrics. The paper identified Random Forest with Random Oversampling and Decision Tree with SMOTE among the strongest configurations, reporting accuracy around 0.90 and MCC around 0.73.</p>
+<p>The present work does not independently reproduce the full Kaggle data pipeline or retrain a model from raw flight records. Instead, it uses the project-supplied CSV as the verified result artifact and opens the base paper only as the comparison source. It also implements a stricter pre-departure view represented by the supplied result rows. These rows are compared directly rather than presented as published findings.</p>
+
+<h2>3. Data</h2>
+<h3>3.1 Base study and dataset</h3>
+<p>The base paper identifies an open Kaggle flight-delay dataset covering 2018–2022 and describes a multiclass delay target of less than 15 minutes, 15–44 minutes, and at least 45 minutes [1]. The supplied project artifact has 36 rows and 30,000 training rows per configuration. It is a benchmark summary, not a raw record-level dataset. Consequently, record count, missing values, class balance, and leakage cannot be independently verified from the CSV alone.</p>
+<h3>3.2 Supplied benchmark variables</h3>
+<p>Each CSV row specifies Setting, Model, Sampler, 30,000 training rows, cross-validation metrics, test metrics, and runtime. The paper-style setting contains 18 rows: six classifiers multiplied by three samplers. The pre-departure setting contains the same 18 configurations. The strict comparison asks whether performance remains usable without the richer paper-style features.</p>
+<h3>3.3 Leakage control</h3>
+<p>A working leakage test is not available from the CSV or repository. Therefore, this paper does not certify that a feature secretly contains the answer. Automatic API tests verify that result filtering and health responses work, but they do not replace data-level leakage checks. This limitation should be considered before operational use.</p>
+
+<h2>4. Methods</h2>
+<h3>4.1 Base and stricter evaluations</h3>
+<p>The base-style evaluation compares the six classifiers under Random Oversampling, SMOTE, and ADASYN. The additional pre-departure evaluation uses the same model and sampler combinations from a separate feature setting. No retuning was performed merely to raise the score.</p>
+<h3>4.2 Metrics</h3>
+<p>Accuracy, macro-F1, Matthews Correlation Coefficient, and ROC-AUC are reported from each supplied row. Cross-validation accuracy and cross-validation standard deviation are shown when available. Accuracy is $TP+TN/All$ in principle, while MCC measures agreement while correcting for class distribution. Macro-F1 gives each class equal weight.</p>
+<h3>4.3 Software implementation</h3>
+<p>A Flask 3 API loads the CSV, filters benchmark rows, and returns JSON summaries. An Angular standalone component calls `/api/summary` and `/api/results`, then renders metrics, rankings, comparison bars, and a detailed table. Docker separates the frontend and backend; Docker Compose publishes ports 4200 and 5000. GitHub Actions builds both containers and verifies the Flask health endpoint.</p>
+
+<h2>5. Results</h2>
+<h3>5.1 Paper-style benchmark</h3>
+<table>
+<thead><tr><th>Model</th><th>Sampler</th><th>CV accuracy</th><th>Test accuracy</th><th>Macro-F1</th><th>MCC</th><th>ROC-AUC</th></tr></thead>
+<tbody>
+<tr><td>Random Forest</td><td>RandomOverSampler</td><td>0.894 ±0.005</td><td>0.907</td><td>0.904</td><td>0.733</td><td>0.873</td></tr>
+<tr><td>Random Forest</td><td>SMOTE</td><td>0.901 ±0.008</td><td>0.889</td><td>0.907</td><td>0.729</td><td>0.864</td></tr>
+<tr><td>Decision Tree</td><td>RandomOverSampler</td><td>0.883 ±0.008</td><td>0.876</td><td>0.885</td><td>0.705</td><td>0.856</td></tr>
+<tr><td>SVC</td><td>RandomOverSampler</td><td>0.858 ±0.005</td><td>0.866</td><td>0.858</td><td>0.649</td><td>0.832</td></tr>
+<tr><td>Logistic Regression</td><td>ADASYN</td><td>0.840 ±0.007</td><td>0.841</td><td>0.827</td><td>0.597</td><td>0.792</td></tr>
+<tr><td>KNN</td><td>RandomOverSampler</td><td>0.827 ±0.008</td><td>0.815</td><td>0.815</td><td>0.546</td><td>0.793</td></tr>
+<tr><td>Naive Bayes</td><td>RandomOverSampler</td><td>0.783 ±0.008</td><td>0.794</td><td>0.786</td><td>0.504</td><td>0.780</td></tr>
+</tbody></table>
+<p class="small">Table 1: Selected supplied paper-style configurations. Full values are generated directly from <code>backend/flight_delay_results.csv</code>.</p>
+
+<div class="figure">
+<div class="figure-title">Figure 1: Test accuracy in the paper-style setting</div>
+<div class="bar-row"><span>RF + RandomOver</span><div class="bar-track"><div class="bar" style="width:90.7%"></div></div><strong>90.7%</strong></div>
+<div class="bar-row"><span>DT + SMOTE</span><div class="bar-track"><div class="bar" style="width:88.6%"></div></div><strong>88.6%</strong></div>
+<div class="bar-row"><span>SVC + RandomOver</span><div class="bar-track"><div class="bar" style="width:86.6%"></div></div><strong>86.6%</strong></div>
+<div class="bar-row"><span>LogReg + ADASYN</span><div class="bar-track"><div class="bar" style="width:84.1%"></div></div><strong>84.1%</strong></div>
+<div class="bar-row"><span>KNN + RandomOver</span><div class="bar-track"><div class="bar" style="width:81.5%"></div></div><strong>81.5%</strong></div>
+<div class="bar-row"><span>NB + RandomOver</span><div class="bar-track"><div class="bar" style="width:79.4%"></div></div><strong>79.4%</strong></div>
+</div>
+
+<h3>5.2 Reproduction comparison</h3>
+<table>
+<thead><tr><th>Metric</th><th>Published base study</th><th>Supplied result</th><th>Difference</th></tr></thead>
+<tbody>
+<tr><td>Accuracy</td><td>≈0.90</td><td>0.907</td><td>+0.007</td></tr>
+<tr><td>Macro-F1</td><td>≈0.90</td><td>0.904</td><td>+0.004</td></tr>
+<tr><td>MCC</td><td>≈0.73</td><td>0.733</td><td>+0.003</td></tr>
+<tr><td>ROC-AUC</td><td>0.87</td><td>0.873</td><td>+0.003</td></tr>
+</tbody></table>
+<p class="small">Table 2: The base values are as reported by [1]. Differences are descriptive only and do not prove identical data or split conditions.</p>
+
+<h3>5.3 Pre-departure contribution</h3>
+<table>
+<thead><tr><th>Model</th><th>Sampler</th><th>Test accuracy</th><th>Macro-F1</th><th>MCC</th><th>ROC-AUC</th></tr></thead>
+<tbody>
+<tr><td>Random Forest</td><td>RandomOverSampler</td><td>0.616</td><td>0.480</td><td>0.177</td><td>0.619</td></tr>
+<tr><td>Decision Tree</td><td>RandomOverSampler</td><td>0.588</td><td>0.466</td><td>0.150</td><td>0.608</td></tr>
+<tr><td>SVC</td><td>RandomOverSampler</td><td>0.569</td><td>0.429</td><td>0.126</td><td>0.584</td></tr>
+<tr><td>Logistic Regression</td><td>SMOTE</td><td>0.538</td><td>0.403</td><td>0.112</td><td>0.562</td></tr>
+<tr><td>KNN</td><td>ADASYN</td><td>0.517</td><td>0.384</td><td>0.081</td><td>0.538</td></tr>
+<tr><td>Naive Bayes</td><td>RandomOverSampler</td><td>0.509</td><td>0.363</td><td>0.071</td><td>0.528</td></tr>
+</tbody></table>
+<p class="small">Table 3: Selected pre-departure configurations.</p>
+
+<div class="figure">
+<div class="figure-title">Figure 2: Performance decrease in the strict pre-departure setting</div>
+<div class="bar-row"><span>Paper-style RF</span><div class="bar-track"><div class="bar" style="width:90.7%"></div></div><strong>90.7%</strong></div>
+<div class="bar-row"><span>Pre-departure RF</span><div class="bar-track"><div class="bar dark" style="width:61.6%"></div></div><strong>61.6%</strong></div>
+<p class="small">The reduction is 29.1 percentage points for Random Forest with Random Oversampling.</p>
+</div>
+
+<h3>5.4 Software verification</h3>
+<p>The Flask backend test suite passed six tests, covering the home route, health response, hello route, benchmark filtering, benchmark summary, and invalid model rejection. The Angular production build completed successfully. Docker Compose built and started the frontend and backend containers. GitHub Actions workflows successfully built the Docker images and deployed the static Pages site. A published Pages run does not provide a public Flask process; the live result dashboard is designed for the local Docker stack.</p>
+
+<h3>5.5 Two-stage prediction contribution</h3>
+<p>The application includes a staged prediction interface. Stage 1 is defined as a binary delay classifier, Stage 2 as a duration regressor used only for positively classified flights, and Explainable AI as a factor-ranking component for trained model inputs. The Flask API validates pre-departure inputs and exposes `/api/model-status` and `/api/predict/staged`. This architecture is implemented, but real predictions are deliberately unavailable because the repository contains benchmark summaries rather than trained classifier, regressor, or explanation artifacts. The system returns HTTP 503 instead of synthetic values.</p>
+
+<h2>6. Discussion</h2>
+<p>The supplied paper-style result is close to the base paper’s reported top result. Random Forest with Random Oversampling achieved 0.907 test accuracy, only 0.007 above the published approximate accuracy. Decision Tree with SMOTE was strong in the published abstract, but in the supplied file the highest paper-style result was Random Forest with Random Oversampling. These differences should not be interpreted as a failed or successful independent reproduction because the original raw test set and random splits are not included in the verified workspace.</p>
+<p>The central finding is that the pre-departure setting was much weaker. Random Forest with Random Oversampling fell from 0.907 to 0.616 test accuracy, a 29.1 percentage-point decrease. Its MCC fell from 0.733 to 0.177 and ROC-AUC from 0.873 to 0.619. This is consistent with a stricter operational test, although it does not identify the individual removed features or prove causation.</p>
+<p>The result would disprove the idea that the benchmark remains useful if, after a similarly defined feature-restricted evaluation, performance stayed close to the paper-style result or approached a usable operational threshold. No such threshold was defined by the base paper or this course manual, so threshold-based claims are avoided.</p>
+
+<h2>7. Limitations</h2>
+<ul>
+<li>The result CSV may be a benchmark artifact rather than evidence that the original full dataset was retrained. This paper does not claim independent reproduction on 4.08 million rows.</li>
+<li>Raw flight records, missing-value rates, class distributions, random seeds, and exact train/test splits are not provided in the workspace.</li>
+<li>The CSV does not permit a record-level leakage or answer-containing-feature test.</li>
+<li>The pre-departure setting is represented by supplied rows, but feature identities and generation steps are not fully documented.</li>
+<li>No independent repetition across seeds can be verified; the CSV provides only summarized metrics.</li>
+<li>The GitHub Pages deployment is static; the Flask API is not public and must run through Docker locally.</li>
+</ul>
+
+<h2>8. Conclusion</h2>
+<p>In the supplied paper-style benchmark, Random Forest with Random Oversampling was the strongest configuration at 0.907 test accuracy and 0.904 macro-F1. It is numerically close to the base paper’s reported 0.90 accuracy. Under the stricter pre-departure setting, accuracy dropped to 0.616 and MCC to 0.177. The practical lesson is that attractive benchmark accuracy does not by itself establish pre-departure usability. The project additionally provides a tested Flask/Angular/Docker implementation and a transparent API for examining the benchmark rows.</p>
+
+<h2>9. How to Reproduce</h2>
+<ol>
+<li>Install Docker Desktop and start its engine.</li>
+<li>Open the repository root in VS Code or PowerShell.</li>
+<li>Run <code>docker compose up --build -d</code>.</li>
+<li>Open <code>http://localhost:4200</code> for Angular and <code>http://localhost:5000/api/health</code> for Flask.</li>
+<li>Run <code>docker compose exec backend pytest -q</code> for six backend tests.</li>
+<li>Run <code>docker compose down</code> to stop the local services.</li>
+</ol>
+
+<h2>10. Deployment and DevOps</h2>
+<p>The repository uses one root Git repository. The frontend Dockerfile uses a Node build stage and nginx runtime, while the backend Dockerfile installs Flask dependencies and copies the benchmark CSV. Docker Compose creates the frontend, backend, ports, and shared network. GitHub Actions checks out code, runs Flask tests, builds Angular, builds Docker images, starts Compose, and calls `/api/health`. GitHub Pages separately publishes the static frontend. A successful container build and health check verify the delivery pipeline but do not establish model accuracy or public backend deployment.</p>
+
+<h2>11. References</h2>
+<p class="ref">[1] AlBassam, S. A. A., &amp; AlShahrani, S. D. N. (2025). “Flight delay prediction: Evaluating machine learning algorithms for enhanced accuracy.” <em>PLOS ONE</em>, 20(12), e0335141. DOI: 10.1371/journal.pone.0335141. Open-access PDF supplied with the project and verified for text extraction.</p>
+<p class="ref">[2] DevOps Labs (2026). <em>LAB 13 Manual: Build Angular + Flask locally, Docker, Docker Compose, GitHub and GitHub Actions</em>. Semester VII BSSE, supplied course PDF for Week of 30 November 2026. Verified locally.</p>
+
+<div class="note"><strong>Source and verification note:</strong> Only [1] and [2] were directly opened and verified as local PDFs in this project. Dataset provenance and external literature mentioned by the base paper were not independently verified; no additional sources are invented in this paper.</div>
+</body>
+</html>

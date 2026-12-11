@@ -143,6 +143,49 @@
         </section>
       }
     }
+
+    <section class="mt-5 grid gap-5 xl:grid-cols-[0.65fr_1.35fr]">
+      <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Novel contribution</p>
+        <h3 class="mt-1 text-xl font-black">Two-stage flight prediction</h3>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Stage 1 predicts delay status, Stage 2 estimates delay duration only if a delay is predicted, and Explainable AI identifies responsible factors.</p>
+
+        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+          <label class="text-xs font-bold text-slate-600">Scheduled hour
+            <input [(ngModel)]="stagedPayload.scheduled_hour" type="number" min="0" max="23" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900">
+          </label>
+          <label class="text-xs font-bold text-slate-600">Distance (miles)
+            <input [(ngModel)]="stagedPayload.distance_miles" type="number" min="1" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900">
+          </label>
+          <label class="text-xs font-bold text-slate-600">Carrier
+            <input [(ngModel)]="stagedPayload.carrier" type="text" maxlength="4" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm uppercase text-slate-900">
+          </label>
+          <label class="text-xs font-bold text-slate-600">Origin airport
+            <input [(ngModel)]="stagedPayload.origin" type="text" maxlength="4" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm uppercase text-slate-900">
+          </label>
+          <label class="text-xs font-bold text-slate-600 sm:col-span-2">Destination airport
+            <input [(ngModel)]="stagedPayload.destination" type="text" maxlength="4" class="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm uppercase text-slate-900">
+          </label>
+        </div>
+
+        <button type="button" (click)="predictStaged()" class="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700">Run two-stage analysis</button>
+      </article>
+
+      <article class="rounded-2xl border border-slate-200 bg-slate-950 p-5 text-white">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Stage output</p>
+        <div class="mt-5 grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><p class="text-xs text-slate-400">Stage 1 · Delay</p><p class="mt-2 text-lg font-black">{{ stagedStatus() === 'idle' ? 'Awaiting input' : stagedStatus() === 'loading' ? 'Checking' : 'Unavailable' }}</p></div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><p class="text-xs text-slate-400">Stage 2 · Duration</p><p class="mt-2 text-lg font-black">Not estimated</p></div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900 p-4"><p class="text-xs text-slate-400">XAI factors</p><p class="mt-2 text-lg font-black">Not available</p></div>
+        </div>
+        @if (stagedStatus() !== 'idle') {
+          <div class="mt-4 rounded-xl border border-slate-800 bg-slate-900 p-4">
+            <p class="text-sm font-bold">{{ stagedMessage() }}</p>
+            <p class="mt-2 text-xs leading-5 text-slate-400">No synthetic probability, duration, or explanation is shown. A real result requires trained classifier and duration-regressor artifacts.</p>
+          </div>
+        }
+      </article>
+    </section>
   </main>
 
   <footer class="border-t border-slate-200 bg-white">

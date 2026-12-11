@@ -68,3 +68,18 @@ The Angular frontend is a backend-driven research dashboard. It no longer reads 
 - The Flask backend reads `backend/flight_delay_results.csv` and includes it in the Docker image.
 
 The dashboard has desktop and mobile layouts, model ranking bars, detailed metrics, published-paper comparisons, setting tabs, loading feedback, and API error feedback.
+
+## Two-stage flight prediction interface
+
+The dashboard includes a staged prediction form for delay classification, conditional duration estimation, and Explainable AI factors.
+
+- `GET /api/model-status` reports whether trained stage artifacts are available.
+- `POST /api/predict/staged` validates carrier, airports, scheduled hour, and distance.
+- The API returns HTTP 503 until real stage-one and stage-two model artifacts are installed.
+- It does not generate synthetic probabilities, duration estimates, or explanations.
+
+Required future artifacts:
+
+- `stage1_delay_classifier.joblib`
+- `stage2_duration_regressor.joblib`
+- `stage2_feature_metadata.json`
