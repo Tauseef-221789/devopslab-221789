@@ -6,6 +6,9 @@ This is an Angular (v17+) web application that reproduces and presents the metho
 ## Live site
 [Open the Flight Delay Prediction Benchmark Website](https://tauseef-221789.github.io/devopslab-221789/)
 
+## Deployment to AWS EC2
+The full stack (dashboard on port 80, Flask API on port 5000) can be deployed to an EC2 instance by the **Deploy to AWS EC2** workflow, which runs after the Docker images are published to GHCR. Setup steps, required secrets and an Ansible alternative are in [deploy/ec2/README.md](deploy/ec2/README.md).
+
 ## Deployment to GitHub Pages
 1. In **Settings > Pages**, set the build and deployment source to **GitHub Actions**.
 2. Push to the `main` branch or run **Deploy to GitHub Pages** from the **Actions** tab.

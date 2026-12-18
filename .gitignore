@@ -12,3 +12,7 @@ src/assets/paper.pdf.txt
 venv/
 __pycache__/
 *.pyc
+
+# Local EC2 inventory (contains host and key paths)
+ansible/inventory.ec2.ini
+*.pem

@@ -39,11 +39,13 @@ jobs:
 
       - name: Check playbook syntax
         working-directory: ./ansible
-        run: ansible-playbook install_monitoring.yml --syntax-check
+        run: |
+          ansible-playbook install_monitoring.yml --syntax-check
+          ansible-playbook -i inventory.ec2.example.ini deploy_ec2.yml --syntax-check
 
       - name: Lint playbook
         working-directory: ./ansible
-        run: ansible-lint --profile min install_monitoring.yml
+        run: ansible-lint --profile min install_monitoring.yml deploy_ec2.yml
 
       - name: Start the Docker Compose stack
         run: docker compose up -d --build --wait --wait-timeout 300
