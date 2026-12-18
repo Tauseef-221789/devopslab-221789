@@ -9,7 +9,11 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <span class="hidden rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 sm:block">2025 study</span>
+        @if (health(); as apiHealth) {
+          <span data-testid="api-status" class="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:block">● PHP API online · v{{ apiHealth.version }} · PHP {{ apiHealth.php }}</span>
+        } @else {
+          <span data-testid="api-status" class="hidden rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 sm:block">Connecting to PHP API…</span>
+        }
         <a href="https://github.com/Tauseef-221789/devopslab-221789" target="_blank" rel="noopener"
            class="rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white hover:bg-slate-800">GitHub</a>
       </div>
@@ -27,12 +31,12 @@
           </p>
         </div>
         <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
-          <button type="button" (click)="loadResults('paper_style')"
+          <button type="button" data-testid="setting-paper" (click)="loadResults('paper_style')"
             class="rounded-lg px-4 py-2 text-sm font-bold transition"
             [class.bg-slate-950]="selectedSetting() === 'paper_style'"
             [class.text-white]="selectedSetting() === 'paper_style'"
             [class.text-slate-600]="selectedSetting() !== 'paper_style'">Published-style features</button>
-          <button type="button" (click)="loadResults('pre_departure')"
+          <button type="button" data-testid="setting-pre" (click)="loadResults('pre_departure')"
             class="rounded-lg px-4 py-2 text-sm font-bold transition"
             [class.bg-slate-950]="selectedSetting() === 'pre_departure'"
             [class.text-white]="selectedSetting() === 'pre_departure'"
@@ -48,10 +52,10 @@
     }
 
     @if (status() === 'error') {
-      <section class="rounded-2xl border border-red-200 bg-red-50 p-8">
-        <p class="font-bold text-red-900">Data unavailable</p>
+      <section data-testid="error-panel" class="rounded-2xl border border-red-200 bg-red-50 p-8">
+        <p class="font-bold text-red-900">Backend unavailable</p>
         <p class="mt-2 text-sm text-red-700">{{ errorMessage() }}</p>
-        <button type="button" (click)="loadData()" class="mt-5 rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white">Reload data</button>
+        <button type="button" (click)="loadData()" class="mt-5 rounded-lg bg-red-700 px-4 py-2 text-sm font-bold text-white">Retry</button>
       </section>
     }
 
@@ -60,7 +64,7 @@
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article class="rounded-2xl border border-slate-200 bg-white p-5">
             <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Best test accuracy</p>
-            <p class="mt-3 text-4xl font-black tracking-tight text-indigo-600">{{ getAccuracy(resultData.best) | number:'1.1-1' }}%</p>
+            <p data-testid="best-accuracy" class="mt-3 text-4xl font-black tracking-tight text-indigo-600">{{ getAccuracy(resultData.best) | number:'1.1-1' }}%</p>
             <p class="mt-2 text-sm text-slate-600">{{ resultData.best.Model }} · {{ resultData.best.Sampler }}</p>
           </article>
           <article class="rounded-2xl border border-slate-200 bg-white p-5">
@@ -75,7 +79,7 @@
           </article>
           <article class="rounded-2xl border border-slate-200 bg-white p-5">
             <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Experiments</p>
-            <p class="mt-3 text-4xl font-black tracking-tight">{{ resultData.count }}</p>
+            <p data-testid="experiment-count" class="mt-3 text-4xl font-black tracking-tight">{{ resultData.count }}</p>
             <p class="mt-2 text-sm text-slate-600">{{ resultData.source }}</p>
           </article>
         </section>
@@ -84,7 +88,7 @@
           <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div><p class="text-xs font-bold uppercase tracking-wider text-slate-400">Model ranking</p><h3 class="mt-1 font-black">Test accuracy by configuration</h3></div>
-              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">Bundled CSV</span>
+              <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">Live from PHP API</span>
             </div>
             <div class="p-5">
               @for (row of resultData.results; track row.Model + row.Sampler) {
@@ -123,11 +127,11 @@
         <section class="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white">
           <div class="border-b border-slate-100 px-5 py-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-400">Detailed benchmark</p><h3 class="mt-1 font-black">All benchmark configurations</h3></div>
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[920px] text-left text-sm">
+            <table data-testid="results-table" class="w-full min-w-[920px] text-left text-sm">
               <thead class="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-3">Model</th><th class="px-5 py-3">Sampler</th><th class="px-5 py-3">CV accuracy</th><th class="px-5 py-3">Test accuracy</th><th class="px-5 py-3">Macro F1</th><th class="px-5 py-3">MCC</th><th class="px-5 py-3">ROC-AUC</th></tr></thead>
               <tbody>
                 @for (row of resultData.results; track row.Model + row.Sampler) {
-                  <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50">
+                  <tr data-testid="result-row" class="border-b border-slate-100 last:border-0 hover:bg-slate-50">
                     <td class="px-5 py-4 font-bold">{{ row.Model }}</td>
                     <td class="px-5 py-4 text-slate-600">{{ row.Sampler }}</td>
                     <td class="px-5 py-4"><span class="font-bold">{{ row.cv_accuracy | number:'1.3-3' }}</span><span class="ml-1 text-xs text-slate-400">±{{ row.cv_accuracy_std | number:'1.3-3' }}</span></td>
@@ -144,16 +148,48 @@
       }
     }
 
+    <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-5" data-testid="prediction-section">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-400">User flow</p>
+      <h3 class="mt-1 text-xl font-black">Check a single flight</h3>
+      <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">The form posts to the PHP API, which validates the flight. No trained model is installed, so a valid flight is answered honestly with <em>unavailable</em> instead of an invented prediction.</p>
+      <form class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" (ngSubmit)="submitFlight()">
+        <label class="text-xs font-bold text-slate-500">Scheduled hour (0-23)
+          <input data-testid="f-hour" name="hour" type="number" [(ngModel)]="flight.scheduled_hour" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900" /></label>
+        <label class="text-xs font-bold text-slate-500">Distance (miles)
+          <input data-testid="f-distance" name="distance" type="number" [(ngModel)]="flight.distance_miles" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900" /></label>
+        <label class="text-xs font-bold text-slate-500">Carrier
+          <input data-testid="f-carrier" name="carrier" [(ngModel)]="flight.carrier" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900" /></label>
+        <label class="text-xs font-bold text-slate-500">Origin
+          <input data-testid="f-origin" name="origin" [(ngModel)]="flight.origin" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900" /></label>
+        <label class="text-xs font-bold text-slate-500">Destination
+          <input data-testid="f-destination" name="destination" [(ngModel)]="flight.destination" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900" /></label>
+        <div class="sm:col-span-2 lg:col-span-5">
+          <button data-testid="f-submit" type="submit" [disabled]="submitting()" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Check flight</button>
+        </div>
+      </form>
+      @if (prediction(); as result) {
+        <div data-testid="prediction-result" [attr.data-kind]="result.kind" class="mt-4 rounded-xl border p-4 text-sm"
+             [class.border-amber-300]="result.kind === 'unavailable'" [class.bg-amber-50]="result.kind === 'unavailable'"
+             [class.border-red-300]="result.kind !== 'unavailable'" [class.bg-red-50]="result.kind !== 'unavailable'">
+          <p class="font-bold">{{ result.kind === 'unavailable' ? 'Prediction unavailable' : result.kind === 'invalid' ? 'Please fix the flight details' : 'Backend unreachable' }}</p>
+          <p class="mt-1 text-slate-700">{{ result.message }}</p>
+          @if (result.details.length) {
+            <p class="mt-2 text-xs text-slate-500">{{ result.kind === 'unavailable' ? 'Required artifacts' : 'Fields' }}: {{ result.details.join(', ') }}</p>
+          }
+        </div>
+      }
+    </section>
+
     <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-5">
       <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Scope and limits</p>
       <h3 class="mt-1 text-xl font-black">What this page does and does not show</h3>
-      <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">The dashboard is a static view of a 36-row benchmark summary (18 paper-style and 18 pre-departure configurations). It does not contact a server and does not predict individual flights: no raw flight records or trained model artifacts are part of this project.</p>
+      <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">The dashboard shows a 36-row benchmark summary (18 paper-style and 18 pre-departure configurations) served by the PHP REST API from the research dataset. It does not predict individual flights: no raw flight records or trained model artifacts are part of this project.</p>
     </section>
   </main>
 
   <footer class="border-t border-slate-200 bg-white">
     <div class="mx-auto flex max-w-[1440px] flex-col gap-2 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-      <p>Flask API · Docker Compose · Angular</p>
+      <p>PHP API · Docker Compose · Angular</p>
       <a href="https://doi.org/10.1371/journal.pone.0335141" target="_blank" rel="noopener" class="font-bold text-slate-700">AlBassam &amp; AlShahrani (2025)</a>
     </div>
   </footer>
