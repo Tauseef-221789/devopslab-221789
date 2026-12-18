@@ -1,18 +1,30 @@
+# Dependencies and build output
 node_modules/
 dist/
 .angular/
+frontend/.angular/
+backend/vendor/
+backend/.phpunit.cache/
+backend/.phpunit.result.cache
+backend/coverage/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+
+# Environment files (copy .env.example to .env locally; never commit secrets)
 .env
 .env.*
+!.env.example
+
+# Logs, editors, OS
 *.log
 .idea/
 .vscode/
 .DS_Store
-newreq.pdf.txt
-src/assets/paper.pdf.txt
-venv/
-__pycache__/
-*.pyc
+Thumbs.db
 
-# Local EC2 inventory (contains host and key paths)
+# Local scratch and AWS/Ansible secrets
+newreq.pdf.txt
+frontend/src/assets/paper.pdf.txt
 ansible/inventory.ec2.ini
 *.pem
