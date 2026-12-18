@@ -25,6 +25,11 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
+    # Hardening: read-only root filesystem, no capabilities except what Apache needs to drop to www-data
+    read_only: true
+    tmpfs: [/tmp, /var/run/apache2, /var/lock/apache2]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
     security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
@@ -43,6 +48,7 @@ services:
     ports:
       - "${FRONTEND_PORT:-4200}:4200"
     networks: [flight-net]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       backend:
         condition: service_healthy

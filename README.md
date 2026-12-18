@@ -1,110 +1,80 @@
-# Flight Delay Prediction Benchmark Website
+# Flight Delay Benchmark — Angular + PHP, Docker, CI/CD and AWS
 
-This is an Angular (v17+) web application that reproduces and presents the methodology and results of the research paper:
-> **Flight delay prediction: Evaluating machine learning algorithms for enhanced accuracy** (AlBassam & AlShahrani, 2025, PLOS ONE)
+Research dashboard for the flight-delay benchmark paper. An **Angular** frontend shows results that a
+**PHP** REST API serves from the research dataset; everything is containerised, tested end-to-end in
+GitHub Actions and deployed to **AWS EC2**.
 
-## Live site
-[Open the Flight Delay Prediction Benchmark Website](https://tauseef-221789.github.io/devopslab-221789/)
+**Live:** http://16.176.191.210/ · API http://16.176.191.210/api/health ·
+**Repository:** https://github.com/Tauseef-221789/devopslab-221789
 
-## Deployment to AWS EC2
-The full stack (dashboard on port 80, Flask API on port 5000) can be deployed to an EC2 instance by the **Deploy to AWS EC2** workflow, which runs after the Docker images are published to GHCR. Setup steps, required secrets and an Ansible alternative are in [deploy/ec2/README.md](deploy/ec2/README.md).
-
-## Deployment to GitHub Pages
-1. In **Settings > Pages**, set the build and deployment source to **GitHub Actions**.
-2. Push to the `main` branch or run **Deploy to GitHub Pages** from the **Actions** tab.
-
-The workflow builds the Angular app with the repository path as its base URL and deploys it to GitHub Pages. The published site URL appears in the deployment job summary.
-
-## Lab 13 — Angular + Flask with Docker and GitHub Actions
-
-This repository keeps the existing flight-delay benchmark and adds a REST API and container setup.
-
-### Run locally without Docker
-
-```powershell
-cd backend
-py -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app.py
+```
+Browser ──► Angular (nginx :4200) ──── /api proxy (server) ────┐
+   │                                                           ▼
+   └──── cross-origin + CORS (localhost) ───────────────► PHP API (Apache :5000) ──► dataset/flight_delay_results.csv
 ```
 
-In a second terminal:
+## Repository layout
 
-```powershell
-npm start
-```
+| Path | Contents |
+| --- | --- |
+| `dataset/` | Research dataset (`flight_delay_results.csv`) + data dictionary |
+| `backend/` | PHP 8 REST API, Composer, PHPUnit, its own `Dockerfile` and `.dockerignore` |
+| `frontend/` | Angular 17 app, ESLint, its own `Dockerfile` and `.dockerignore` |
+| `e2e/` | Playwright end-to-end tests (API + CORS + browser flows) |
+| `compose.yaml`, `.env.example` | One-command stack with a bridge network |
+| `deploy/ec2/` | Production compose file, EC2 user data and the AWS guide |
+| `.github/workflows/` | `backend-ci.yml`, `frontend-ci.yml`, `integration-e2e.yml` |
+| `docs/evidence/` | `docker compose ps` output and UI screenshots |
+| `paper/` | The research paper |
 
-Open `http://localhost:4200` for the dashboard. It is fully static and does not call the backend. The Flask API runs separately and its health endpoint is `http://localhost:5000/api/health`.
-
-### Run the complete stack with Docker Compose
-
-```powershell
-docker compose up --build
-```
-
-Open `http://localhost:4200`. Stop and remove the services with:
-
-```powershell
-docker compose down
-```
-
-### API endpoints
-
-- `GET /` — backend welcome response
-- `GET /api/hello` — integration response used by the Angular button
-- `GET /api/health` — container health response
-
-### Automated verification
-
-The backend tests run with `pytest` from `backend/`. `.github/workflows/docker-ci.yml` checks out the repository, tests Flask, builds Angular, builds both Docker images, starts Compose, and requests `/api/health` on every push and pull request.
-
-The existing `.github/workflows/deploy.yml` separately publishes the static Angular app to GitHub Pages. A successful Docker build proves that the configured containers build; it does not prove model accuracy or public deployment.
-
-## Redesigned research dashboard
-
-The Angular frontend is a backend-driven research dashboard. It no longer reads the benchmark table directly from a static frontend CSV.
-
-- `GET /api/summary` returns the experiment count and strongest paper/pre-departure configurations.
-- `GET /api/results?setting=paper_style` returns the 18 published-style benchmark rows.
-- `GET /api/results?setting=pre_departure` returns the 18 stricter pre-departure benchmark rows.
-- The Flask backend reads `backend/flight_delay_results.csv` and includes it in the Docker image.
-
-The dashboard has desktop and mobile layouts, model ranking bars, detailed metrics, published-paper comparisons, setting tabs, loading feedback, and API error feedback.
-
-## Two-stage flight prediction interface
-
-The dashboard includes a staged prediction form for delay classification, conditional duration estimation, and Explainable AI factors.
-
-- `GET /api/model-status` reports whether trained stage artifacts are available.
-- `POST /api/predict/staged` validates carrier, airports, scheduled hour, and distance.
-- The API returns HTTP 503 until real stage-one and stage-two model artifacts are installed.
-- It does not generate synthetic probabilities, duration estimates, or explanations.
-
-Required future artifacts:
-
-- `stage1_delay_classifier.joblib`
-- `stage2_duration_regressor.joblib`
-- `stage2_feature_metadata.json`
-
-## DevOps automation
-
-| Part | File | What it does |
-| --- | --- | --- |
-| GitHub Pages | `.github/workflows/deploy.yml` | Builds Angular with the repo base-href, adds a `404.html` SPA fallback, checks the benchmark CSV is in the build, deploys on push to `main` (pull requests only build). |
-| Docker CI | `.github/workflows/docker-ci.yml` | Angular build, backend pytest, `docker compose up --wait`, API + proxy checks, then publishes images to GHCR on `main`. |
-| Images | `ghcr.io/<owner>/devopslab-221789-backend` and `-frontend` | Tags `latest` and the short commit SHA. Run them with `OWNER=<owner> docker compose -f compose.registry.yaml up -d`. |
-| Ansible | `ansible/` + `.github/workflows/ansible.yml` | Configures the running containers over the Docker connection (no SSH) and checks health. A second run must report `changed=0`. |
-
-Backend container: gunicorn, non-root user, Docker healthcheck. The frontend container is independent of it: the Angular app reads the bundled CSV and nginx has no `/api` proxy.
-
-Run Ansible locally:
+## Run it locally
 
 ```bash
-pip install ansible-core
-ansible-galaxy collection install -r ansible/requirements.yml
-docker compose up -d --build --wait
-cd ansible && ansible-playbook install_monitoring.yml
+cp .env.example .env          # optional: every value has a default
+docker compose up --build -d  # builds both images and starts the stack
+docker compose ps
 ```
 
-Model training: the staged prediction models need the raw flight dataset, which is not stored in this repo. Until the model artifacts exist, `/api/predict/staged` honestly returns 503 and `/api/model-status` reports `not_available`.
+Dashboard http://localhost:4200 · API http://localhost:5000/api/health. Stop with `docker compose down`.
+
+Without Docker: `cd backend && composer install && php -S localhost:5000 -t public public/index.php`
+and `cd frontend && npm ci && npm start`.
+
+## The four modules
+
+### 1 · Git, dataset and separate CI
+* Dataset in [`dataset/`](dataset/), history on feature branches (`feature/repo-structure`, `feature/php-backend`,
+  `feature/frontend-ci`, `feature/docker-compose`, `feature/integration-e2e`, `feature/aws-deploy`) merged into `main` with `--no-ff`.
+* [`backend-ci.yml`](.github/workflows/backend-ci.yml): PHP 8.2/8.3/8.4 · `composer validate` · lint · **PHPUnit** (21 tests).
+* [`frontend-ci.yml`](.github/workflows/frontend-ci.yml): Node 20/22 · `npm ci` · **ESLint** · production **build**.
+* The two pipelines are path-filtered and share nothing, so each runs on its own.
+
+### 2 · Docker and Compose
+* [`backend/Dockerfile`](backend/Dockerfile) (composer stage → `php:8.3-apache`) and [`frontend/Dockerfile`](frontend/Dockerfile)
+  (node build → nginx), each with its own `.dockerignore`.
+* Semantic image tags from [`VERSION`](VERSION): `1.0.0`, `1.0`, `latest`, `sha-xxxxxxx` (GHCR); `flight-delay/backend:1.0.0` locally.
+* [`compose.yaml`](compose.yaml): one command, explicit **bridge** network, healthchecks, `.env`-driven ports/CORS/API URL.
+* Evidence: [`docs/evidence/docker-compose-ps.txt`](docs/evidence/docker-compose-ps.txt).
+
+### 3 · Integration and combined E2E
+* REST API with CORS (`CORS_ALLOWED_ORIGINS`, preflight, `Vary: Origin`); Angular reads `assets/config.json` at start so
+  the same image calls the API cross-origin on localhost or via the nginx `/api` proxy on a server.
+* [`integration-e2e.yml`](.github/workflows/integration-e2e.yml) starts the stack and runs 15 Playwright tests: research flow
+  (live PHP data, setting switch), user flow (validation error, honest "unavailable"), CORS and failure handling.
+* **Gate:** `publish` needs `e2e`; `deploy` needs `publish`. A failing E2E blocks images and deployment.
+* Evidence: `docs/evidence/ui-*.png` and the `e2e-report` artifact of each run.
+
+### 4 · AWS EC2
+* Ubuntu 24.04 `t3.micro` in `ap-southeast-2`, Docker + Compose installed by user data, Elastic IP, IMDSv2.
+* Security group: **only 80/tcp** inbound; no SSH, backend not published. See [`deploy/ec2/README.md`](deploy/ec2/README.md).
+* The instance pulls the published images itself (no SSH key in GitHub); the `deploy` job verifies the rollout and smoke-tests the live site.
+
+## API
+
+See [`backend/README.md`](backend/README.md). `GET /api/health · /api/summary · /api/results?setting= · /api/model-status`, `POST /api/predict/staged`.
+
+## Limits (what this does and does not prove)
+
+* A green pipeline shows the code builds, the tests pass and the stack works end to end; it is not evidence of model accuracy.
+* No raw flight records or trained models are included, so `/api/predict/staged` validates input and answers `503 unavailable`.
+* One small instance, plain HTTP, no auto-scaling: suitable for a course project, not production traffic.

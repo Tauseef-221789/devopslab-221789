@@ -1,77 +1,78 @@
-# Deploying to AWS EC2
-
-The stack runs on one EC2 instance with Docker Compose. CI builds and tests the images, publishes them to GitHub Container Registry (GHCR), and the **Deploy to AWS EC2** workflow pulls those exact images onto the instance and smoke-tests them from the internet.
+# Deploying to AWS EC2 (Module 4)
 
 ```
-push to main ─► Docker Build and Tests ─► GHCR images (latest + sha-xxxxxxx)
-                                   └─► Deploy to AWS EC2 ─► SSH ─► docker compose pull / up ─► smoke test
+push to main ─► integration-e2e.yml
+                 ├─ e2e      docker compose up + Playwright (must pass)
+                 ├─ publish  GHCR images  :1.0.0  :1.0  :latest  :sha-xxxxxxx   (needs e2e)
+                 └─ deploy   waits until http://<EIP>/api/health reports the new build, then smoke-tests (needs publish)
+EC2 instance (Docker + Compose) ◄── systemd timer pulls :latest every 5 min ── GHCR
 ```
 
-| URL | What |
+## Live deployment
+
+| Item | Value |
 | --- | --- |
-| `http://<EC2_PUBLIC_IP>/` | Angular dashboard (nginx, port 80 → container 4200) |
-| `http://<EC2_PUBLIC_IP>:5000/api/health` | Flask API (gunicorn) |
+| Region | `ap-southeast-2` (Sydney) |
+| Dashboard | http://16.176.191.210/ |
+| API (same-origin via nginx) | http://16.176.191.210/api/health |
+| Instance | `i-04022f8a231cfac25`, Ubuntu 24.04 LTS, `t3.micro`, 12 GiB gp3, IMDSv2 required |
+| Elastic IP | `16.176.191.210` (survives stop/start) |
+| Security group | `sg-085ac3f11571b7843` `flight-delay-web` |
 
-## 1. Launch the instance (once)
+### Least-privilege network rules
 
-In the AWS console, **EC2 → Launch instance**:
+| Direction | Port | Source | Why |
+| --- | --- | --- | --- |
+| Inbound | 80/tcp | `0.0.0.0/0` | The public dashboard. The nginx container also proxies `/api/*` to the PHP container |
+| Inbound | — | — | **No SSH (22), no 5000.** The PHP backend is not published on the host at all; it is only reachable over the private Docker bridge network. Administer the host with AWS Systems Manager / EC2 Instance Connect if needed |
+| Outbound | all | `0.0.0.0/0` | Pull images from GHCR and OS updates |
 
-- **AMI:** Ubuntu Server 24.04 LTS (Amazon Linux 2023 also works; then the SSH user is `ec2-user`).
-- **Instance type:** `t2.micro` or `t3.micro` (free-tier eligible). The images are prebuilt, so nothing is compiled on the instance.
-- **Key pair:** create one, e.g. `flight-delay`, and download the `.pem` file.
-- **Security group, inbound rules:**
-  - SSH 22 from **My IP**. GitHub-hosted runners use changing addresses, so for CI deploys either allow 22 from `0.0.0.0/0` with key-only login (the Ubuntu default) or use a self-hosted runner.
-  - HTTP 80 from `0.0.0.0/0`.
-  - Custom TCP 5000 from `0.0.0.0/0` (only if the API should be public).
-- **User data (optional):** paste the contents of `bootstrap.sh` so Docker is installed at first boot. The workflow also installs it if missing.
-- Optional: allocate an **Elastic IP** and associate it, so the address survives a stop/start.
+The containers add a second layer: the PHP container runs with a read-only filesystem,
+all Linux capabilities dropped except `SETUID`/`SETGID`, and `no-new-privileges`.
 
-## 2. Add the repository secrets (once)
+## How the instance is configured
 
-**Settings → Secrets and variables → Actions → New repository secret**:
+`user-data.sh` (EC2 *User data*) runs once at first boot:
 
-| Secret | Value |
-| --- | --- |
-| `EC2_HOST` | Public IP or DNS name of the instance |
-| `EC2_SSH_KEY` | Full contents of the `.pem` file, including the `BEGIN`/`END` lines |
-| `EC2_KNOWN_HOSTS` | The instance's SSH host key, from your own computer: `ssh-keyscan -H <EC2_HOST>` (check the fingerprint against **EC2 → Actions → Monitor → Get system log**) |
-| `EC2_USER` | Optional. `ubuntu` (default) or `ec2-user` on Amazon Linux |
+1. installs Docker Engine and the Compose plugin;
+2. adds 1 GiB swap (micro instance safety margin);
+3. installs `flight-delay-update.timer`, which every 5 minutes downloads `deploy/ec2/compose.yaml`
+   from `main`, runs `docker compose pull` and `up -d --wait`.
 
-Until `EC2_HOST`, `EC2_SSH_KEY` and `EC2_KNOWN_HOSTS` exist, the deploy workflow skips with a notice and stays green.
+No SSH key and no cloud credentials are stored in GitHub: the host *pulls*, nothing *pushes* into it.
+The two GHCR packages (`devopslab-221789-backend`, `devopslab-221789-frontend`) must be **public**.
 
-## 3. Deploy
-
-- Automatically: every push to `main` that passes **Docker Build and Tests** is deployed with its `sha-xxxxxxx` image tag.
-- Manually: **Actions → Deploy to AWS EC2 → Run workflow** (deploys `latest`).
-
-The job summary shows the live URLs.
-
-## Alternative: pull-based updates, no SSH secrets
-
-Paste `user-data.sh` into **Advanced details → User data** when launching the instance. Only port 80 needs to be open. At first boot it installs Docker. It also installs a systemd timer that downloads `deploy/ec2/compose.yaml` from `main` every 5 minutes and runs `docker compose pull && up -d`. New images reach the instance without any GitHub secrets. This requires the two GHCR packages (`devopslab-221789-backend`, `devopslab-221789-frontend`) to be **public** (Package settings → Change visibility).
-
-## Alternative: deploy with Ansible from your computer
+## Reproduce from scratch (AWS CLI)
 
 ```bash
-cd ansible
-cp inventory.ec2.example.ini inventory.ec2.ini   # set ansible_host and the .pem path
-export OWNER=tauseef-221789
-export GHCR_TOKEN=<token with read:packages>     # only if the GHCR packages are private
-ansible-playbook -i inventory.ec2.ini deploy_ec2.yml
-ansible-playbook -i inventory.ec2.ini deploy_ec2.yml   # second run: changed=0
+REGION=ap-southeast-2
+VPC=$(aws ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text --region $REGION)
+AMI=$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text --region $REGION)
+
+SG=$(aws ec2 create-security-group --group-name flight-delay-web --description "Flight delay app: HTTP only" --vpc-id $VPC --query GroupId --output text --region $REGION)
+aws ec2 authorize-security-group-ingress --group-id $SG --protocol tcp --port 80 --cidr 0.0.0.0/0 --region $REGION
+
+aws ec2 run-instances --image-id $AMI --instance-type t3.micro --security-group-ids $SG \
+  --user-data file://deploy/ec2/user-data.sh --metadata-options HttpTokens=required,HttpEndpoint=enabled \
+  --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=12,VolumeType=gp3}' \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=flight-delay}]' --region $REGION
+
+ALLOC=$(aws ec2 allocate-address --domain vpc --query AllocationId --output text --region $REGION)
+aws ec2 associate-address --instance-id <instance-id> --allocation-id $ALLOC --region $REGION
 ```
 
-`inventory.ec2.ini` and `*.pem` are git-ignored.
-
-## Manual deploy over SSH
+## Operations
 
 ```bash
-scp -i flight-delay.pem deploy/ec2/bootstrap.sh deploy/ec2/compose.yaml ubuntu@<EC2_HOST>:~
-ssh -i flight-delay.pem ubuntu@<EC2_HOST>
-sudo bash bootstrap.sh
-sudo OWNER=tauseef-221789 docker compose -f compose.yaml up -d --wait
+# What is running (from the instance, via EC2 Instance Connect / Session Manager)
+sudo docker compose -f /opt/flight-delay/compose.yaml ps
+sudo journalctl -u flight-delay-update.service -n 50
+# Pin a version instead of :latest
+echo "TAG=1.0.0" | sudo tee -a /opt/flight-delay/.env
 ```
 
 ## Costs and clean-up
 
-A micro instance is free-tier eligible for new accounts, but storage, public IPv4 addresses and usage beyond the free tier are billed. Stop or terminate the instance and release any Elastic IP when it is no longer needed.
+A `t3.micro` is free-tier eligible for new accounts; storage and the public IPv4 address are billed.
+Terminate the instance and **release the Elastic IP** when finished
+(`aws ec2 terminate-instances …`, `aws ec2 release-address …`).
