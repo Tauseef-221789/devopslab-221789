@@ -1,28 +1,62 @@
+# One command runs the whole stack:   docker compose up --build -d
+# Dashboard http://localhost:4200  ·  API http://localhost:5000/api/health
+name: flight-delay
+
 services:
   backend:
     build:
       context: ./backend
+      additional_contexts:
+        dataset: ./dataset
+      args:
+        APP_VERSION: ${APP_VERSION:-1.0.0}
+    image: ${IMAGE_PREFIX:-flight-delay}/backend:${APP_VERSION:-1.0.0}
     container_name: flight-delay-backend
     restart: unless-stopped
+    environment:
+      APP_VERSION: ${APP_VERSION:-1.0.0}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://127.0.0.1:4200}
     ports:
-      - "5000:5000"
+      - "${BACKEND_PORT:-5000}:5000"
+    networks: [flight-net]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=2).status == 200 else 1)"]
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:5000/api/health') ? 0 : 1);"]
       interval: 10s
       timeout: 3s
       retries: 5
       start_period: 10s
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
 
   frontend:
     build:
-      context: .
+      context: ./frontend
+      args:
+        APP_VERSION: ${APP_VERSION:-1.0.0}
+    image: ${IMAGE_PREFIX:-flight-delay}/frontend:${APP_VERSION:-1.0.0}
     container_name: flight-delay-frontend
     restart: unless-stopped
+    environment:
+      API_BASE_URL: ${API_BASE_URL-http://localhost:5000}
     ports:
-      - "4200:4200"
+      - "${FRONTEND_PORT:-4200}:4200"
+    networks: [flight-net]
+    depends_on:
+      backend:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4200/"]
       interval: 10s
       timeout: 3s
       retries: 5
       start_period: 5s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+networks:
+  flight-net:
+    name: flight-delay-net
+    driver: bridge

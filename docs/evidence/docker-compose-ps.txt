@@ -1,0 +1,12 @@
+$ docker compose ps
+NAME                    IMAGE                         COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+flight-delay-backend    flight-delay/backend:1.0.0    "docker-php-entrypoi…"   backend    24 seconds ago   Up 23 seconds (healthy)   0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp
+flight-delay-frontend   flight-delay/frontend:1.0.0   "/docker-entrypoint.…"   frontend   24 seconds ago   Up 17 seconds (healthy)   0.0.0.0:4200->4200/tcp, [::]:4200->4200/tcp
+
+$ docker images | grep flight-delay
+REPOSITORY              TAG       SIZE
+flight-delay/frontend   1.0.0     75.6MB
+flight-delay/backend    1.0.0     747MB
+
+$ docker network inspect flight-delay-net (driver / containers)
+driver=bridge containers=flight-delay-backend flight-delay-frontend 
