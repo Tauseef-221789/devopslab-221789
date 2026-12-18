@@ -1,0 +1,16 @@
+# Keep local state, tests and VCS data out of the build context
+vendor/
+tests/
+docker/*.md
+.phpunit.cache/
+.phpunit.result.cache
+phpunit.xml
+phpunit-junit.xml
+coverage/
+.git
+.gitignore
+.env
+.env.*
+Dockerfile
+.dockerignore
+*.md
