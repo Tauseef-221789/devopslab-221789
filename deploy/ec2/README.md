@@ -46,6 +46,10 @@ Until `EC2_HOST`, `EC2_SSH_KEY` and `EC2_KNOWN_HOSTS` exist, the deploy workflow
 
 The job summary shows the live URLs.
 
+## Alternative: pull-based updates, no SSH secrets
+
+Paste `user-data.sh` into **Advanced details → User data** when launching the instance. Only port 80 needs to be open. At first boot it installs Docker. It also installs a systemd timer that downloads `deploy/ec2/compose.yaml` from `main` every 5 minutes and runs `docker compose pull && up -d`. New images reach the instance without any GitHub secrets. This requires the two GHCR packages (`devopslab-221789-backend`, `devopslab-221789-frontend`) to be **public** (Package settings → Change visibility).
+
 ## Alternative: deploy with Ansible from your computer
 
 ```bash
