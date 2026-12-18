@@ -62,12 +62,12 @@ and `cd frontend && npm ci && npm start`.
 * [`integration-e2e.yml`](.github/workflows/integration-e2e.yml) starts the stack and runs 15 Playwright tests: research flow
   (live PHP data, setting switch), user flow (validation error, honest "unavailable"), CORS and failure handling.
 * **Gate:** `publish` needs `e2e`; `deploy` needs `publish`. A failing E2E blocks images and deployment.
-* Evidence: `docs/evidence/ui-*.png` and the `e2e-report` artifact of each run.
+* Evidence: `docs/evidence/ui-*.png`, the `e2e-report` artifact of each run and [`docs/evidence/ci-runs.md`](docs/evidence/ci-runs.md).
 
 ### 4 · AWS EC2
 * Ubuntu 24.04 `t3.micro` in `ap-southeast-2`, Docker + Compose installed by user data, Elastic IP, IMDSv2.
 * Security group: **only 80/tcp** inbound; no SSH, backend not published. See [`deploy/ec2/README.md`](deploy/ec2/README.md).
-* The instance pulls the published images itself (no SSH key in GitHub); the `deploy` job verifies the rollout and smoke-tests the live site.
+* Live proof: [`docs/evidence/live-aws-dashboard.png`](docs/evidence/live-aws-dashboard.png). The instance pulls the published images itself (no SSH key in GitHub); the `deploy` job verifies the rollout and smoke-tests the live site.
 
 ## API
 
