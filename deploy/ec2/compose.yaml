@@ -1,19 +1,27 @@
-# Production stack for an AWS EC2 host. Runs the images that CI publishes to GHCR.
+# Production stack for the AWS EC2 host. Runs the images that integration-e2e.yml publishes to GHCR.
 #   OWNER=<lowercase-github-owner> TAG=latest docker compose up -d --wait
-# Dashboard: http://<ec2-public-ip>/      API health: http://<ec2-public-ip>:5000/api/health
+#
+# Least privilege: only the frontend publishes a host port (80). The PHP backend has NO published
+# port; nginx reaches it over the private bridge network at http://backend:5000 (the /api proxy).
 services:
   backend:
     image: ghcr.io/${OWNER:?set OWNER to the lowercase GitHub owner}/devopslab-221789-backend:${TAG:-latest}
     container_name: flight-delay-backend
     restart: unless-stopped
-    ports:
-      - "5000:5000"
+    expose:
+      - "5000"
+    networks: [flight-net]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=2).status == 200 else 1)"]
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:5000/api/health') ? 0 : 1);"]
       interval: 15s
       timeout: 3s
       retries: 5
       start_period: 15s
+    read_only: true
+    tmpfs: [/tmp, /var/run/apache2, /var/lock/apache2]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
@@ -22,14 +30,25 @@ services:
     image: ghcr.io/${OWNER:?set OWNER to the lowercase GitHub owner}/devopslab-221789-frontend:${TAG:-latest}
     container_name: flight-delay-frontend
     restart: unless-stopped
+    environment:
+      API_BASE_URL: ""        # empty = same origin: the browser calls /api/... and nginx proxies it
     ports:
       - "80:4200"
+    networks: [flight-net]
+    depends_on:
+      backend:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4200/"]
       interval: 15s
       timeout: 3s
       retries: 5
       start_period: 5s
+    security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
+
+networks:
+  flight-net:
+    driver: bridge
