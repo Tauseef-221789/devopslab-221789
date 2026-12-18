@@ -4,13 +4,16 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -32,12 +35,20 @@ jobs:
       - name: Build Angular app
         run: npm run build -- --configuration production --base-href "/${{ github.event.repository.name }}/"
 
+      - name: Add SPA fallback for GitHub Pages
+        run: cp dist/flight-delay-benchmark/browser/index.html dist/flight-delay-benchmark/browser/404.html
+
+      - name: Check that the benchmark data was published
+        run: test -f dist/flight-delay-benchmark/browser/assets/flight_delay_results.csv
+
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/flight-delay-benchmark/browser
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

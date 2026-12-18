@@ -2,4 +2,10 @@ node_modules
 dist
 .angular
 .git
+.github
 newreq.pdf
+backend
+paper
+submission-evidence
+ansible
+*.md

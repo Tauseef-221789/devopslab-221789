@@ -83,3 +83,25 @@ Required future artifacts:
 - `stage1_delay_classifier.joblib`
 - `stage2_duration_regressor.joblib`
 - `stage2_feature_metadata.json`
+
+## DevOps automation
+
+| Part | File | What it does |
+| --- | --- | --- |
+| GitHub Pages | `.github/workflows/deploy.yml` | Builds Angular with the repo base-href, adds a `404.html` SPA fallback, checks the benchmark CSV is in the build, deploys on push to `main` (pull requests only build). |
+| Docker CI | `.github/workflows/docker-ci.yml` | Angular build, backend pytest, `docker compose up --wait`, API + proxy checks, then publishes images to GHCR on `main`. |
+| Images | `ghcr.io/<owner>/devopslab-221789-backend` and `-frontend` | Tags `latest` and the short commit SHA. Run them with `OWNER=<owner> docker compose -f compose.registry.yaml up -d`. |
+| Ansible | `ansible/` + `.github/workflows/ansible.yml` | Configures the running containers over the Docker connection (no SSH) and checks health. A second run must report `changed=0`. |
+
+Backend container: gunicorn, non-root user, Docker healthcheck. The frontend waits for a healthy backend (`depends_on: service_healthy`).
+
+Run Ansible locally:
+
+```bash
+pip install ansible-core
+ansible-galaxy collection install -r ansible/requirements.yml
+docker compose up -d --build --wait
+cd ansible && ansible-playbook install_monitoring.yml
+```
+
+Model training: the staged prediction models need the raw flight dataset, which is not stored in this repo. Until the model artifacts exist, `/api/predict/staged` honestly returns 503 and `/api/model-status` reports `not_available`.
