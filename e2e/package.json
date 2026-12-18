@@ -1,0 +1,15 @@
+{
+  "name": "flight-delay-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Combined end-to-end tests: Angular UI + PHP API running via docker compose",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "@types/node": "^22.10.0"
+  }
+}

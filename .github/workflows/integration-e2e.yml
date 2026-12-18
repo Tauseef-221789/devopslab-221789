@@ -1,0 +1,206 @@
+name: Integration E2E and Deploy
+
+# Third, unique pipeline. It builds the REAL stack (PHP + Angular) with docker compose and drives it
+# with Playwright. Publishing images and deploying to AWS EC2 are gated on this job passing:
+#
+#   e2e ──(pass)──▶ publish (GHCR, semver tags) ──▶ deploy (EC2 rolls to the new build, live smoke test)
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Public address of the EC2 host (Elastic IP). Override with the EC2_URL repository variable.
+  EC2_URL: ${{ vars.EC2_URL || 'http://16.176.191.210' }}
+
+jobs:
+  e2e:
+    name: Combined E2E (PHP API + Angular UI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create .env from the template
+        run: cp .env.example .env
+
+      - name: Start the full stack with one command
+        run: docker compose up --build -d --wait --wait-timeout 420
+
+      - name: docker compose ps
+        run: docker compose ps
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright and Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run API, CORS and browser E2E tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Upload Playwright report, screenshots and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/screenshots
+            e2e/test-results
+          if-no-files-found: ignore
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "### Integration E2E"
+            echo '```'
+            docker compose ps
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  publish:
+    name: Publish images (gated on E2E)
+    needs: e2e
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      app_version: ${{ steps.v.outputs.app_version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute semantic version tags
+        id: v
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::VERSION must be MAJOR.MINOR.PATCH"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "minor=${version%.*}" >> "$GITHUB_OUTPUT"
+          echo "app_version=${version}+${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Backend image metadata
+        id: backend-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.v.outputs.owner }}/devopslab-221789-backend
+          tags: |
+            type=raw,value=${{ steps.v.outputs.version }}
+            type=raw,value=${{ steps.v.outputs.minor }}
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          build-contexts: dataset=./dataset
+          build-args: APP_VERSION=${{ steps.v.outputs.app_version }}
+          push: true
+          tags: ${{ steps.backend-meta.outputs.tags }}
+          labels: ${{ steps.backend-meta.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Frontend image metadata
+        id: frontend-meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.v.outputs.owner }}/devopslab-221789-frontend
+          tags: |
+            type=raw,value=${{ steps.v.outputs.version }}
+            type=raw,value=${{ steps.v.outputs.minor }}
+            type=raw,value=latest
+            type=sha,format=short
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          build-args: APP_VERSION=${{ steps.v.outputs.app_version }}
+          push: true
+          tags: ${{ steps.frontend-meta.outputs.tags }}
+          labels: ${{ steps.frontend-meta.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+  deploy:
+    name: Deploy to AWS EC2 (gated on publish)
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ env.EC2_URL }}
+    steps:
+      # The EC2 host pulls the freshly published images by itself (systemd timer, every 5 minutes),
+      # so no SSH key or AWS secret is stored in GitHub. This job proves the rollout happened.
+      - name: Wait for the instance to run the new build
+        env:
+          EXPECTED: ${{ needs.publish.outputs.app_version }}
+        run: |
+          echo "Waiting for $EC2_URL to report version $EXPECTED"
+          for i in $(seq 1 60); do
+            live="$(curl -fsS --max-time 8 "$EC2_URL/api/health" 2>/dev/null | sed -n 's/.*"version":"\([^"]*\)".*/\1/p' || true)"
+            echo "[$i/60] live version: ${live:-unreachable}"
+            [ "$live" = "$EXPECTED" ] && exit 0
+            sleep 15
+          done
+          echo "::error::The instance did not roll to $EXPECTED within 15 minutes"
+          exit 1
+
+      - name: Smoke test the public site
+        run: |
+          curl -fsS --max-time 10 "$EC2_URL/" | grep -qi "<app-root"
+          curl -fsS --max-time 10 "$EC2_URL/assets/config.json"; echo
+          curl -fsS --max-time 10 "$EC2_URL/api/summary" | grep -q '"experiment_count":36'
+          curl -fsS --max-time 10 "$EC2_URL/api/results?setting=pre_departure" | grep -q '"count":18'
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST -H 'Content-Type: application/json' -d '{"carrier":"AA"}' "$EC2_URL/api/predict/staged")"
+          [ "$code" = "400" ]
+          {
+            echo "### Deployed to AWS EC2"
+            echo "- Dashboard: $EC2_URL/"
+            echo "- API health: $EC2_URL/api/health"
+            echo "- Version: \`${{ needs.publish.outputs.app_version }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

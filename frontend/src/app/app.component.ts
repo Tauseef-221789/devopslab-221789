@@ -1,125 +1,100 @@
 import { Component, OnInit, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
-import * as Papa from 'papaparse';
+import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import {
+  ApiService,
+  BenchmarkRow,
+  FlightInput,
+  HealthResponse,
+  PredictionResponse,
+  ResultsResponse,
+  Setting,
+  SummaryResponse,
+} from './services/api.service';
 
-interface BenchmarkRow {
-  Setting: string;
-  Model: string;
-  Sampler: string;
-  train_rows: number;
-  cv_accuracy: number;
-  cv_accuracy_std: number;
-  cv_f1_macro: number;
-  cv_mcc: number;
-  cv_roc_auc: number;
-  test_accuracy: number;
-  test_precision_macro: number;
-  test_recall_macro: number;
-  test_f1_macro: number;
-  test_f1_weighted: number;
-  test_mcc: number;
-  test_roc_auc: number;
-  seconds: number;
-}
-
-interface SummaryResponse {
-  status: string;
-  source: string;
-  experiment_count: number;
-  paper_style_count: number;
-  pre_departure_count: number;
-  best_paper: BenchmarkRow;
-  best_pre_departure: BenchmarkRow;
-  published_comparison: { accuracy: number; f1_macro: number; mcc: number; roc_auc: number };
-}
-
-interface ResultsResponse {
-  status: string;
-  source: string;
-  setting: string;
-  count: number;
-  average_test_accuracy: number;
-  best: BenchmarkRow;
-  results: BenchmarkRow[];
-}
+type PredictionView = { kind: 'unavailable' | 'invalid' | 'network'; message: string; details: string[] };
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, FormsModule],
   templateUrl: './app.component.html',
   styles: []
 })
 export class AppComponent implements OnInit {
   title = 'Flight Delay Prediction Benchmark';
+  health = signal<HealthResponse | null>(null);
   summary = signal<SummaryResponse | null>(null);
   results = signal<ResultsResponse | null>(null);
-  selectedSetting = signal<'paper_style' | 'pre_departure'>('paper_style');
+  selectedSetting = signal<Setting>('paper_style');
   status = signal<'loading' | 'ready' | 'error'>('loading');
   errorMessage = signal('');
-  private rows: BenchmarkRow[] = [];
 
-  constructor(private http: HttpClient) {}
+  flight: FlightInput = { scheduled_hour: 14, distance_miles: 800, carrier: 'AA', origin: 'JFK', destination: 'LAX' };
+  submitting = signal(false);
+  prediction = signal<PredictionView | null>(null);
+
+  constructor(private readonly api: ApiService) {}
 
   ngOnInit(): void {
     this.loadData();
   }
 
-  // The dashboard is fully static: it reads the bundled benchmark CSV and never calls the Flask API.
+  /** Every figure on the page comes from the PHP REST API (a cross-origin call guarded by CORS). */
   loadData(): void {
     this.status.set('loading');
-    this.http.get('assets/flight_delay_results.csv', { responseType: 'text' }).subscribe({
-      next: (csv) => {
-        const parsed = Papa.parse<BenchmarkRow>(csv, { header: true, dynamicTyping: true, skipEmptyLines: true });
-        this.rows = parsed.data;
-        const paper = this.rows.filter(r => r.Setting === 'paper_style');
-        const pre = this.rows.filter(r => r.Setting === 'pre_departure');
-        if (!paper.length || !pre.length) {
-          this.status.set('error');
-          this.errorMessage.set('The benchmark CSV is empty or malformed.');
-          return;
-        }
-        this.summary.set({
-          status: 'success',
-          source: 'assets/flight_delay_results.csv',
-          experiment_count: this.rows.length,
-          paper_style_count: paper.length,
-          pre_departure_count: pre.length,
-          best_paper: this.best(paper),
-          best_pre_departure: this.best(pre),
-          published_comparison: { accuracy: 0.90, f1_macro: 0.90, mcc: 0.73, roc_auc: 0.87 }
-        });
-        this.results.set(this.buildResults(this.selectedSetting()));
+    forkJoin({
+      health: this.api.health(),
+      summary: this.api.summary(),
+      results: this.api.results(this.selectedSetting()),
+    }).subscribe({
+      next: ({ health, summary, results }) => {
+        this.health.set(health);
+        this.summary.set(summary);
+        this.results.set(results);
         this.status.set('ready');
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
         this.status.set('error');
-        this.errorMessage.set('The bundled benchmark CSV could not be loaded.');
+        this.errorMessage.set(
+          error.status === 0
+            ? 'Unable to connect to the PHP backend. Check that it is running and that CORS allows this origin.'
+            : `The PHP backend answered with HTTP ${error.status}.`
+        );
       }
     });
   }
 
-  loadResults(setting: 'paper_style' | 'pre_departure'): void {
+  loadResults(setting: Setting): void {
     this.selectedSetting.set(setting);
-    this.results.set(this.buildResults(setting));
+    this.api.results(setting).subscribe({
+      next: (results) => this.results.set(results),
+      error: () => {
+        this.status.set('error');
+        this.errorMessage.set('The benchmark results could not be loaded from the PHP backend.');
+      }
+    });
   }
 
-  private best(rows: BenchmarkRow[]): BenchmarkRow {
-    return rows.reduce((a, b) => (b.test_accuracy > a.test_accuracy ? b : a));
-  }
-
-  private buildResults(setting: 'paper_style' | 'pre_departure'): ResultsResponse {
-    const rows = this.rows.filter(r => r.Setting === setting);
-    return {
-      status: 'success',
-      source: 'assets/flight_delay_results.csv',
-      setting,
-      count: rows.length,
-      average_test_accuracy: rows.reduce((t, r) => t + r.test_accuracy, 0) / rows.length,
-      best: this.best(rows),
-      results: rows
-    };
+  submitFlight(): void {
+    this.submitting.set(true);
+    this.prediction.set(null);
+    this.api.predictStaged(this.flight).subscribe({
+      next: () => this.submitting.set(false),
+      error: (error: HttpErrorResponse) => {
+        this.submitting.set(false);
+        const body = error.error as PredictionResponse | null;
+        if (error.status === 0 || !body) {
+          this.prediction.set({ kind: 'network', message: 'The PHP backend could not be reached.', details: [] });
+        } else if (error.status === 503) {
+          this.prediction.set({ kind: 'unavailable', message: body.message, details: body.required_artifacts ?? [] });
+        } else {
+          this.prediction.set({ kind: 'invalid', message: body.message, details: body.missing_fields ?? [] });
+        }
+      }
+    });
   }
 
   getAccuracy(row: BenchmarkRow): number {
