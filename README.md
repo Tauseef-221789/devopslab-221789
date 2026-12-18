@@ -32,7 +32,7 @@ In a second terminal:
 npm start
 ```
 
-Open `http://localhost:4200`. The Flask health endpoint is `http://localhost:5000/api/health`.
+Open `http://localhost:4200` for the dashboard. It is fully static and does not call the backend. The Flask API runs separately and its health endpoint is `http://localhost:5000/api/health`.
 
 ### Run the complete stack with Docker Compose
 
@@ -93,7 +93,7 @@ Required future artifacts:
 | Images | `ghcr.io/<owner>/devopslab-221789-backend` and `-frontend` | Tags `latest` and the short commit SHA. Run them with `OWNER=<owner> docker compose -f compose.registry.yaml up -d`. |
 | Ansible | `ansible/` + `.github/workflows/ansible.yml` | Configures the running containers over the Docker connection (no SSH) and checks health. A second run must report `changed=0`. |
 
-Backend container: gunicorn, non-root user, Docker healthcheck. The frontend waits for a healthy backend (`depends_on: service_healthy`).
+Backend container: gunicorn, non-root user, Docker healthcheck. The frontend container is independent of it: the Angular app reads the bundled CSV and nginx has no `/api` proxy.
 
 Run Ansible locally:
 

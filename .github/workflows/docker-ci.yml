@@ -80,13 +80,19 @@ jobs:
       - name: Build images and start the full stack
         run: docker compose up -d --build --wait --wait-timeout 300
 
-      - name: Verify API and frontend proxy
+      - name: Verify both containers independently
         run: |
           curl -fsS http://localhost:5000/api/health
           echo
-          curl -fsS http://localhost:4200/api/health
-          echo
           curl -fsS -o /dev/null -w "frontend HTTP %{http_code}\n" http://localhost:4200/
+          curl -fsS -o /tmp/results.csv http://localhost:4200/assets/flight_delay_results.csv
+          test "$(wc -l < /tmp/results.csv)" -ge 37
+          # The frontend must not depend on the backend: nginx has no /api proxy route.
+          curl -fsS -o /tmp/api-probe.txt http://localhost:4200/api/health
+          if grep -q "Flask backend is healthy" /tmp/api-probe.txt; then
+            echo "::error::Frontend still proxies /api to the backend."
+            exit 1
+          fi
 
       - name: Show container logs on failure
         if: failure()
