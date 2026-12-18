@@ -52,7 +52,7 @@ export class BenchmarkMatrixComponent implements AfterViewInit, OnDestroy {
     const rows = this.filtered();
     const { key, dir } = this.sort();
     return [...rows].sort((a, b) => {
-      const av = (a as any)[key]; const bv = (b as any)[key];
+      const av = (a as unknown as Record<string, string | number>)[key]; const bv = (b as unknown as Record<string, string | number>)[key];
       if (av === bv) return 0;
       return dir === 'asc' ? (av < bv ? -1 : 1) : (av > bv ? -1 : 1);
     });
