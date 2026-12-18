@@ -28,3 +28,4 @@ newreq.pdf.txt
 frontend/src/assets/paper.pdf.txt
 ansible/inventory.ec2.ini
 *.pem
+backend/phpunit-junit.xml
