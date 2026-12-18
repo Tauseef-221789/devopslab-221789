@@ -13,6 +13,89 @@ Browser ──► Angular (nginx :4200) ──── /api proxy (server) ──�
    └──── cross-origin + CORS (localhost) ───────────────► PHP API (Apache :5000) ──► dataset/flight_delay_results.csv
 ```
 
+## Quick links (open these on a phone)
+
+> The live site is plain **HTTP**. If a phone browser switches to `https://` and shows an error, type `http://` yourself.
+
+### Live application (AWS EC2, Sydney)
+
+| What | Link |
+| --- | --- |
+| **Frontend (Angular dashboard)** | http://16.176.191.210/ |
+| **Backend (PHP API) home** | http://16.176.191.210/api/health |
+| Health + PHP version + build | http://16.176.191.210/api/health |
+| Hello check | http://16.176.191.210/api/hello |
+| Summary (36 experiments) | http://16.176.191.210/api/summary |
+| Results: published-style features (18) | http://16.176.191.210/api/results?setting=paper_style |
+| Results: pre-departure (18) | http://16.176.191.210/api/results?setting=pre_departure |
+| Results filtered by model | http://16.176.191.210/api/results?setting=paper_style&model=svc |
+| Model status | http://16.176.191.210/api/model-status |
+| Runtime config the frontend loads | http://16.176.191.210/assets/config.json |
+| Unknown route (JSON 404) | http://16.176.191.210/api/nope |
+
+`POST http://16.176.191.210/api/predict/staged` validates a flight (400 on bad input, 503 "unavailable" for a valid one); use the form at the bottom of the dashboard to try it.
+
+### GitHub
+
+| What | Link |
+| --- | --- |
+| **Repository** | https://github.com/Tauseef-221789/devopslab-221789 |
+| All pipeline runs | https://github.com/Tauseef-221789/devopslab-221789/actions |
+| **Module 1** — Backend CI (PHP / Composer / PHPUnit) | https://github.com/Tauseef-221789/devopslab-221789/actions/workflows/backend-ci.yml |
+| **Module 1** — Frontend CI (Node / Lint / Build) | https://github.com/Tauseef-221789/devopslab-221789/actions/workflows/frontend-ci.yml |
+| **Module 3** — Integration E2E (gates publish + deploy) | https://github.com/Tauseef-221789/devopslab-221789/actions/workflows/integration-e2e.yml |
+| Green runs on `main` (links + screenshots list) | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/ci-runs.md |
+| Workflow file: backend-ci.yml | https://github.com/Tauseef-221789/devopslab-221789/blob/main/.github/workflows/backend-ci.yml |
+| Workflow file: frontend-ci.yml | https://github.com/Tauseef-221789/devopslab-221789/blob/main/.github/workflows/frontend-ci.yml |
+| Workflow file: integration-e2e.yml | https://github.com/Tauseef-221789/devopslab-221789/blob/main/.github/workflows/integration-e2e.yml |
+| Dataset folder | https://github.com/Tauseef-221789/devopslab-221789/tree/main/dataset |
+| Dataset CSV | https://github.com/Tauseef-221789/devopslab-221789/blob/main/dataset/flight_delay_results.csv |
+| Branches (clean branching) | https://github.com/Tauseef-221789/devopslab-221789/branches |
+| Branch / merge graph | https://github.com/Tauseef-221789/devopslab-221789/network |
+| Commit history | https://github.com/Tauseef-221789/devopslab-221789/commits/main |
+| Release tag `v1.0.0` | https://github.com/Tauseef-221789/devopslab-221789/releases/tag/v1.0.0 |
+
+### Code
+
+| What | Link |
+| --- | --- |
+| PHP backend | https://github.com/Tauseef-221789/devopslab-221789/tree/main/backend |
+| Backend Dockerfile | https://github.com/Tauseef-221789/devopslab-221789/blob/main/backend/Dockerfile |
+| Backend .dockerignore | https://github.com/Tauseef-221789/devopslab-221789/blob/main/backend/.dockerignore |
+| PHPUnit tests | https://github.com/Tauseef-221789/devopslab-221789/tree/main/backend/tests |
+| Angular frontend | https://github.com/Tauseef-221789/devopslab-221789/tree/main/frontend |
+| Frontend Dockerfile | https://github.com/Tauseef-221789/devopslab-221789/blob/main/frontend/Dockerfile |
+| Frontend .dockerignore | https://github.com/Tauseef-221789/devopslab-221789/blob/main/frontend/.dockerignore |
+| **compose.yaml** | https://github.com/Tauseef-221789/devopslab-221789/blob/main/compose.yaml |
+| .env.example | https://github.com/Tauseef-221789/devopslab-221789/blob/main/.env.example |
+| E2E tests (Playwright) | https://github.com/Tauseef-221789/devopslab-221789/tree/main/e2e/tests |
+| EC2 deployment guide | https://github.com/Tauseef-221789/devopslab-221789/blob/main/deploy/ec2/README.md |
+| EC2 user data | https://github.com/Tauseef-221789/devopslab-221789/blob/main/deploy/ec2/user-data.sh |
+| Production compose (EC2) | https://github.com/Tauseef-221789/devopslab-221789/blob/main/deploy/ec2/compose.yaml |
+| Research paper (PDF) | https://github.com/Tauseef-221789/devopslab-221789/blob/main/paper/research-paper.pdf |
+| Viva guide | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/VIVA.md |
+
+### Container images (GHCR, public, semantic tags)
+
+| Image | Link |
+| --- | --- |
+| Backend `:1.0.0 :1.0 :latest :sha-…` | https://github.com/users/Tauseef-221789/packages/container/package/devopslab-221789-backend |
+| Frontend `:1.0.0 :1.0 :latest :sha-…` | https://github.com/users/Tauseef-221789/packages/container/package/devopslab-221789-frontend |
+| `docker pull` | `ghcr.io/tauseef-221789/devopslab-221789-backend:1.0.0` · `ghcr.io/tauseef-221789/devopslab-221789-frontend:1.0.0` |
+
+### Evidence (screenshots and outputs)
+
+| Module | Evidence | Link |
+| --- | --- | --- |
+| 2 | `docker compose ps` output | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/docker-compose-ps.txt |
+| 3 | UI: live PHP research data | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/ui-01-dashboard-live-php-data.png |
+| 3 | UI: pre-departure setting | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/ui-02-pre-departure-setting.png |
+| 3 | UI: user flow, validation error | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/ui-03-user-flow-validation-error.png |
+| 3 | UI: user flow, honest "unavailable" | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/ui-04-user-flow-unavailable.png |
+| 3 | UI: backend down, graceful error | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/ui-05-backend-down.png |
+| 4 | Live dashboard on AWS | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/live-aws-dashboard.png |
+| 4 | Live API health JSON | https://github.com/Tauseef-221789/devopslab-221789/blob/main/docs/evidence/live-api-health.json |
+
 ## Repository layout
 
 | Path | Contents |
