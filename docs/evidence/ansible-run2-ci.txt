@@ -1,0 +1,23 @@
+
+PLAY [Install and verify the monitoring tool in all containers] ****************
+
+TASK [Install htop if it is missing (apk or apt-get)] **************************
+ok: [flight-delay-backend]
+ok: [flight-delay-frontend]
+
+TASK [Verify htop runs] ********************************************************
+ok: [flight-delay-frontend]
+ok: [flight-delay-backend]
+
+TASK [Show the installed version] **********************************************
+ok: [flight-delay-backend] => {
+    "msg": "flight-delay-backend: htop 3.4.1"
+}
+ok: [flight-delay-frontend] => {
+    "msg": "flight-delay-frontend: htop 3.3.0"
+}
+
+PLAY RECAP *********************************************************************
+flight-delay-backend       : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+flight-delay-frontend      : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

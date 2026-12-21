@@ -343,8 +343,8 @@ Health check: http://16.176.191.210/api/health.
 both with the `raw` module (the containers have no Python). The combined pipeline runs the playbook twice and fails
 unless the second run reports `changed=0`; both logs are uploaded as the `ansible-logs` artifact. Evidence from
 run 50883966219: first run `changed=1` on each container (htop 3.4.1 backend, 3.3.0 frontend), second run
-`changed=0` ([`docs/evidence/ansible-run1-ci.log`](docs/evidence/ansible-run1-ci.log),
-[`docs/evidence/ansible-run2-ci.log`](docs/evidence/ansible-run2-ci.log)). The production containers are hardened
+`changed=0` ([`docs/evidence/ansible-run1-ci.txt`](docs/evidence/ansible-run1-ci.txt),
+[`docs/evidence/ansible-run2-ci.txt`](docs/evidence/ansible-run2-ci.txt)). The production containers are hardened
 (read-only backend file system, all capabilities dropped), so the pipeline recreates them without that hardening
 before running Ansible (`ansible/compose.ci-monitoring.yaml`); the playbook has not been run on the EC2 host. See
 `ansible/README.md`.
