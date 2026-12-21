@@ -1,0 +1,12 @@
+# CI / demo override, used ONLY by the Ansible step of the integration pipeline:
+#   docker compose -f compose.yaml -f ansible/compose.ci-monitoring.yaml up -d --no-build --wait
+#
+# The production backend container is hardened (read-only root filesystem, all capabilities dropped),
+# which correctly prevents installing packages into it. This override lifts that hardening for the
+# throwaway CI containers so that the playbook can install the monitoring tool. Never use it on a
+# production host.
+services:
+  backend:
+    read_only: false
+    cap_drop: !reset []
+    cap_add: !reset []

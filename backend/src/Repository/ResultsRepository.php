@@ -66,6 +66,9 @@ final class ResultsRepository
                 throw new RuntimeException('Benchmark dataset is empty.');
             }
 
+            // A null header cell (blank line) is the empty-string key, exactly as array_combine() coerced it before.
+            $header = array_map(static fn (?string $name): string => (string) $name, $header);
+
             $rows = [];
             while (($record = fgetcsv($handle, 0, ',', '"', '')) !== false) {
                 if ($record === [null]) {

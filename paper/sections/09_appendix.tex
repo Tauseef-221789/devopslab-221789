@@ -1,0 +1,91 @@
+% ======================================================================
+\appendices
+
+\section{Input Sets of the Leakage Ladder}\label{app:features}
+
+Table~\ref{tab:ladderinputs} lists the inputs of each rung of the leakage ladder with the BTS field each input was taken from. The rungs are cumulative: each removes one group from the rung above it, except L4, which is the pre-departure schedule set used in Stages 2 and 3.
+
+\begin{table}[!h]
+\caption{Inputs of the five rungs of the leakage ladder}\label{tab:ladderinputs}
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}lY@{}}
+\toprule
+Rung & Inputs \\
+\midrule
+L0 & flight date (day count), day of week, month, day of year, carrier, flight number, origin, destination, scheduled departure and arrival times, departure-hour bin, distance, previous-leg arrival delay, actual departure and arrival times, departure delay, taxi-out and taxi-in times, carrier, weather, NAS, security and late-aircraft delay minutes, arrival delay (24 inputs) \\
+L1 & L0 without the arrival delay (23) \\
+L2 & L1 without the five delay-cause minutes (18) \\
+L3 & L2 without actual departure and arrival times, departure delay and taxi times (13) \\
+L4 & month, day of week, day of year, carrier, flight number, origin, destination, scheduled departure and arrival times, departure-hour bin, scheduled elapsed time, distance (12) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hyperparameter Grids and Selected Values}\label{app:hyper}
+
+Table~\ref{tab:hyper} gives the grid searched for each model and the value selected most often over the splits of Stage~2. All other settings were the library defaults of scikit-learn~1.9.1, except those stated in Section~\ref{sec:models}.
+
+\begin{table}[!h]
+\caption{Hyperparameter grids and the value selected most often in Stage 2}\label{tab:hyper}
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}llYl@{}}
+\toprule
+Model & Parameter & Grid & Most often selected \\
+\midrule
+\tabinput{tables/tab_hyper.tex}
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize \textsuperscript{a}Gradient boosting was tuned in Stage 3 only; count over its 12 fits.}
+\end{table}
+
+\section{Leakage Ladder Values}\label{app:ladder}
+
+Table~\ref{tab:ladder} gives the values plotted in Fig.~\ref{fig:ladder}. Table~\ref{tab:importance} in Section~\ref{sec:res-ladder} already contains the complete importance ranking of the final model, because its inputs form only nine groups.
+
+\begin{table}[!h]
+\caption{Leakage ladder (Stage 4): RF with ROS as input groups are removed (means; macro-F1 with standard deviation over the splits; a minus sign means ``without'')}\label{tab:ladder}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}l ccc ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Random 80/20 split (5 seeds)} & \multicolumn{3}{c}{Time-ordered split (6 splits)} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Inputs & Acc. & F1\textsubscript{m} & MCC & Acc. & F1\textsubscript{m} & MCC \\
+\midrule
+\tabinput{tables/tab_ladder.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Protocol Details and Run Times}\label{app:runtime}
+
+Table~\ref{tab:runtime} gives the number of fitted configurations and the measured wall-clock fitting time of each stage on the machine described in Section~\ref{sec:setup}. Fitting times include the inner grid search. Four configurations were fitted in parallel (three in Stage~1), so the elapsed time of a stage is shorter than the sum in the table. In Stage~1 the inner grid search itself also ran on three threads per configuration, which oversubscribed the processor, so the Stage~1 times are inflated relative to the later stages; in Stages 1 and 2 the random forest and KNN also ran four threads inside each worker, which inflated their times further. Stage~4 counts only its own 39 fits: the L0 and L1 rungs under the random split reuse the Stage~1 runs and the L4 rung under the time-ordered split reuses the Stage~2 runs.
+
+\begin{table}[!h]
+\caption{Fitted configurations and fitting time per stage}\label{tab:runtime}
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Stage & Fits & Sum of fit times (h) & Longest fit (min) \\
+\midrule
+\tabinput{tables/tab_runtime.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\phantomsection\pdfbookmark[1]{Declarations}{declarations}
+\section*{Declarations}
+
+\textit{Use of AI assistance.} An AI coding and writing assistant (Claude, Anthropic) was used to write the experiment scripts, to run the experiments, to check references against bibliographic databases and to draft and revise the text. The author directed the work, and every number in the paper is produced by the scripts in the study's repository from the public data. The author takes responsibility for the content.
+
+\textit{Funding.} This work received no external funding.
+
+\textit{Competing interests.} The author declares no competing interests.
+
+\textit{Data and code availability.} The BTS on-time performance records are public~\cite{bts2022ontime}. The scripts that download the data, run every experiment and draw every table and figure, the result files and the software system described in Section~\ref{sec:devops} are in the study's repository.

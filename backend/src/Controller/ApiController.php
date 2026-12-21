@@ -56,7 +56,7 @@ final class ApiController
         if ($model !== null && $model !== '') {
             $rows = array_values(array_filter(
                 $rows,
-                static fn (array $row): bool => strtolower((string) $row['Model']) === strtolower($model),
+                static fn (array $row): bool => is_string($row['Model']) && strtolower($row['Model']) === strtolower($model),
             ));
         }
 
