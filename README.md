@@ -210,7 +210,7 @@ Notes:
 
 ### Tests
 
-- Backend: `cd backend && composer install && vendor/bin/phpunit` (21 tests executed).
+- Backend: `cd backend && composer install && vendor/bin/phpunit` (38 tests executed).
 - End to end: `docker compose up --build -d --wait`, then `cd e2e && npm ci && npx playwright install chromium && npx playwright test` (15 tests executed).
 
 ---
@@ -222,12 +222,12 @@ Three separate GitHub Actions workflows in [`.github/workflows/`](.github/workfl
 
 | Workflow | Triggers and path filter | Steps |
 | --- | --- | --- |
-| [`backend-ci.yml`](.github/workflows/backend-ci.yml) | push to `main` and `feature/**`, pull request to `main`; only for `backend/**`, `dataset/**`, the workflow file | PHP 8.2 / 8.3 / 8.4 matrix: `composer validate --strict` → `composer install` → `composer lint` (`php -l`) → PHPUnit (21 tests executed, 673 assertions) → upload JUnit report |
+| [`backend-ci.yml`](.github/workflows/backend-ci.yml) | push to `main` and `feature/**`, pull request to `main`; only for `backend/**`, `dataset/**`, the workflow file | PHP 8.2 / 8.3 / 8.4 matrix: `composer validate --strict` → `composer install` → `composer lint` (`php -l`) → PHPStan level 8 → PHPUnit (38 tests executed, 747 assertions) → upload JUnit report |
 | [`frontend-ci.yml`](.github/workflows/frontend-ci.yml) | same events; only for `frontend/**`, the workflow file | Node 20 / 22 matrix: `npm ci` → ESLint (`ng lint`) → production build → check `index.html` → upload `frontend-dist` (Node 22) |
 | [`integration-e2e.yml`](.github/workflows/integration-e2e.yml) | push to `main` and `feature/**`, pull request to `main`; **no path filter** | `e2e` → `publish` → `deploy`, below |
 
-**The gate.** `e2e` starts the stack with `docker compose up --wait` and runs 15 Playwright tests (research flow,
-user flow with validation error and the honest "unavailable" answer, CORS, failure handling). `publish` needs `e2e`
+**The gate.** `e2e` starts the stack with `docker compose up --wait` and runs 19 Playwright tests (research flow,
+account flow: register, sign in, session restore, sign out, sign in again; user flow with validation error and the honest "unavailable" answer, CORS, failure handling). `publish` needs `e2e`
 and runs only on a push to `main`: it builds and pushes the images to GHCR with the tags `1.0.0`, `1.0`, `latest`
 and `sha-<short>`. `deploy` needs `publish`: it polls `/api/health` until the live build matches the one just
 published, then smoke-tests the live site (home page, runtime config, 36-experiment summary, 18-row filter, HTTP 400
@@ -252,7 +252,7 @@ across them), not by a recorded red run. The study's work was merged through pul
 request into `main` ran before the merge.
 
 **Absent, stated plainly:**
-- Backend CI runs PHPStan at level 8 (no baseline); frontend CI runs a type check and 38 Karma/Jasmine unit tests in
+- Backend CI runs PHPStan at level 8 (no baseline); frontend CI runs a type check and 58 Karma/Jasmine unit tests in
   headless Chrome and uploads coverage.
 - No code-style check (phpcs), no Composer or `npm audit`, no image vulnerability scan, no rollback step.
 - The research experiments are not run by any pipeline.
