@@ -10,6 +10,8 @@ services:
     restart: unless-stopped
     expose:
       - "5000"
+    volumes:
+      - users-data:/app/data
     networks: [flight-net]
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:5000/api/health') ? 0 : 1);"]
@@ -48,6 +50,9 @@ services:
     logging:
       driver: json-file
       options: {max-size: "10m", max-file: "3"}
+
+volumes:
+  users-data:
 
 networks:
   flight-net:

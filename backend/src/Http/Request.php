@@ -33,6 +33,14 @@ final class Request
                 $headers[strtolower(str_replace('_', '-', substr($key, 5)))] = $value;
             }
         }
+        // Apache hands the header over as HTTP_AUTHORIZATION (via SetEnvIf) or, after an
+        // internal redirect such as FallbackResource, as REDIRECT_HTTP_AUTHORIZATION.
+        if (!isset($headers['authorization'])) {
+            $redirected = $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
+            if (is_string($redirected) && $redirected !== '') {
+                $headers['authorization'] = $redirected;
+            }
+        }
         if (isset($_SERVER['CONTENT_TYPE']) && is_string($_SERVER['CONTENT_TYPE'])) {
             $headers['content-type'] = $_SERVER['CONTENT_TYPE'];
         }

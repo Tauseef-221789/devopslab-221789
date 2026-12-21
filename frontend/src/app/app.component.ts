@@ -2,6 +2,7 @@ import { Component, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { AccountComponent } from './features/account/account.component';
 import { forkJoin } from 'rxjs';
 import {
   ApiService,
@@ -19,7 +20,7 @@ type PredictionView = { kind: 'unavailable' | 'invalid' | 'network'; message: st
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [DecimalPipe, FormsModule],
+  imports: [DecimalPipe, FormsModule, AccountComponent],
   templateUrl: './app.component.html',
   styles: []
 })
