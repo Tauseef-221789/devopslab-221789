@@ -1,5 +1,33 @@
+% ======================================================================
 \section{Results}\label{sec:results}
-\subsection{Stage 1}\label{sec:res-repro}
-\subsection{Stage 2}\label{sec:res-compare}
-\subsection{Stage 3}\label{sec:res-improve}
-\subsection{Stage 4}\label{sec:res-ladder}
+
+The results are reported stage by stage, in the order of Fig.~\ref{fig:stages}. Every number in this section is read from the result files written by the scripts of Section~\ref{sec:devops}; means and standard deviations are taken over the five random splits of Stage~1 or the six time-ordered splits of Stages~2 and~3.
+
+\subsection{Stage 1: Reproduction of the Baseline}\label{sec:res-repro}
+
+\begin{table*}[!t]
+\caption{Stage 1: reproduction of the baseline study under its own protocol (random stratified 80/20 split, mean over five seeds)}\label{tab:repro}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}ll cccc ccc ccccc@{}}
+\toprule
+ & & \multicolumn{4}{c}{Baseline study, reported\textsuperscript{a}} & \multicolumn{3}{c}{This study, L0: inputs as listed} & \multicolumn{5}{c}{This study, L1: without arrival delay} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}\cmidrule(l){10-14}
+Model & Sampler & Acc. & F1 & MCC & AUC & Acc. & F1\textsubscript{w} & MCC & Acc. & F1\textsubscript{w} & F1\textsubscript{m} & MCC & AUC \\
+\midrule
+\input{tables/tab_reproduction}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize \textsuperscript{a}Tables 3--8 of the baseline study~\cite{albassam2025flight}; the baseline does not state whether its F1 score is weighted or macro-averaged. Acc.: accuracy; F1\textsubscript{w}, F1\textsubscript{m}: weighted and macro-averaged F1; AUC: one-versus-rest macro ROC-AUC. Standard deviations over the five seeds are at most \input{tables/tab_reproduction_maxsd}\unskip{} for every cell of this study and are given in the result file \code{stage1_reproduction.json}.}
+\end{table*}
+
+Table~\ref{tab:repro} compares the scores reported by the baseline study with the scores obtained by its design on the BTS sample. With the inputs exactly as listed (L0), the decision tree and the random forest classified every test flight correctly under all three resampling methods, with accuracy, weighted F1 and MCC of 1.000 on all five seeds. Logistic regression, naive Bayes and the support vector classifier reached accuracies between 0.978 and 0.990. These scores are far above the 0.85 to 0.90 that the baseline reported for the same five models, and the gap is not a matter of tuning: a tree needs a single split on the arrival delay at 15 and 45 minutes to reproduce the label exactly, and it found that split in every run.
+
+Removing only the arrival delay (L1) barely changed the picture. The random forest still reached accuracy 0.995 to 0.996 and macro-averaged F1 0.979 to 0.982, the decision tree 0.993 to 0.994, logistic regression 0.980 to 0.981, naive Bayes 0.977 to 0.986 and the support vector classifier 0.974 to 0.976. The reason is the five delay-cause minutes, which remain in L1 and which, as Section~\ref{sec:features} showed, add up exactly to the arrival delay of every delayed flight; the models recovered the arrival delay from its parts. Even the medium class, the hardest to separate because it lies between two thresholds, was recalled for 0.96 to 0.98 of its flights by the tree ensembles. Under the baseline's protocol, therefore, the listed inputs yield scores well above those the baseline reported, both with and without the arrival delay, and the reported accuracy of 0.90 cannot be the result of this input list. The leakage ladder in Section~\ref{sec:res-ladder} shows which smaller input set does yield scores near 0.90.
+
+One feature of the baseline's results was reproduced closely. The $k$-nearest-neighbor classifier was by far the weakest model in the baseline study (accuracy 0.50 to 0.54), and it was by far the weakest model here (0.607 to 0.667 with L0 and 0.598 to 0.659 with L1), with macro-averaged F1 near 0.41 and MCC near 0.15 while every other model exceeded 0.90. [[R:knn diagnostic sentence]]
+
+The resampling method made little difference under this protocol. For the decision tree, the random forest, logistic regression and the support vector classifier, the three methods gave accuracies within 0.01 of each other, which is smaller than the differences the baseline reported between methods (up to 0.05 for the decision tree). The $k$-nearest-neighbor classifier was most accurate with random oversampling (0.667 against 0.607 to 0.616 on L0), the same ordering the baseline reported for it. Naive Bayes benefited from the synthetic methods (macro-averaged F1 0.940 and 0.944 with SMOTE and ADASYN against 0.905 with random oversampling on L1), which is consistent with its reliance on per-class means and variances that duplicated rows do not change.

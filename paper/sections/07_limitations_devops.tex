@@ -1,7 +1,24 @@
 % ======================================================================
 \section{Limitations and Future Work}\label{sec:limits}
+
+This section first sets out the threats to the validity of the findings, then describes the software system that delivers the study and makes it reproducible, and closes with the next steps that follow from both.
+
 \subsection{Limitations}\label{sec:limitations}
-[[TODO limitations]]
+
+The data impose the first set of limits. The study used one month per quarter, January, April, July and October, of each year from 2018 to 2022, and a random sample of 20,000 completed flights from each of those months. The remaining eight months of each year were not used, so effects that are specific to them, such as the summer peak in June and August or the holiday traffic of December, are represented only through the neighboring sampled months. The records are United States domestic flights reported by the large carriers that file with the BTS, so the findings do not transfer by themselves to other countries, to smaller carriers or to international flights, a limitation the baseline study shares. No weather, air-traffic-control or airport-capacity data were joined to the flights, although these are the main causes of the delays the classifier tries to anticipate, and the pre-departure results are therefore a lower bound on what schedule-time information can achieve.
+
+The sample size is the second limit. Each model was fitted on 30,000 flights, a size chosen for run time and checked with the learning curve in Section~\ref{sec:samplesize}. [[R:learning-curve limitation sentence]] The support vector classifier was fitted on 10,000 flights only, so its scores are a lower bound for that model, and the hyperparameter grids were small and tuned on a 10,000-flight subsample, so a wider search could change the ranking of models whose scores lie close together.
+
+The splits are the third limit. The time-ordered protocol has six test months, all from July 2021 to October 2022, and every training window contains at least part of 2020, when traffic and delays collapsed (Fig.~\ref{fig:classshare}). Six splits give a usable but wide estimate of split-to-split variation, and the test months come from one recovery period, so a different period could rank the models differently. The day-block bootstrap captures the variation between test days within these months; it does not capture the variation that a different choice of test months would add.
+
+The comparison with the baseline study is the fourth limit. The baseline study did not publish its code, its exact sample, its encoding of categorical inputs, the bin widths of its departure-hour feature, the definition of its previous-flight delay, its hyperparameter grids, the order of resampling and splitting, or whether its F1 score is weighted or macro-averaged. Each of these was set by us and documented, and a different choice could move individual scores. The baseline used a redistributed Kaggle copy with about 4.08 million records rather than the BTS files themselves. The reproduction therefore shows what the listed design yields on the same public source; it cannot show exactly how the baseline obtained its numbers.
+
+The metrics and the decision rule are the fifth limit. The macro-averaged F1 score weighs the three classes equally, which matches the purpose of anticipating medium and large delays but is not the cost function of any particular airline; an operator who values missed large delays more than false alarms would rank models differently. The improvement test compared several Stage~3 configurations with one reference, and although the decision rule was applied to each, the chance that at least one passes by luck is higher than for a single comparison.
+
+The software evidence is the sixth limit. The instance type, operating system, region and firewall rules of the cloud deployment were taken from the repository's records, not observed in the provider's console. The response times were measured from a client outside Australia and mostly reflect the network round trip to the Sydney region. The deployed dashboard serves the results table that the repository held before this study and not the result files of this study, and its staged-prediction endpoint answers that no model is available, because no trained model is deployed. A green pipeline shows that the software builds, that its tests pass and that the served results render; it says nothing about the accuracy of any model.
+
 \input{sections/07b_devops}
+
 \subsection{Future Work}\label{sec:future}
-[[TODO future work]]
+
+[[TODO future work after results]]

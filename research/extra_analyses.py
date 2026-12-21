@@ -38,17 +38,21 @@ GROUPS_BASE = {
 }
 
 
-def tuned_params(model: str, sampler: str, split: int, stage: str) -> dict:
+def tuned_params(model: str, sampler: str, split: int, stage: str, feat_tag: str = "H") -> dict:
     r = pd.DataFrame([json.loads(x) for x in (C.REPORTS / f"{stage}_runs.jsonl").read_text().splitlines()])
-    feat_tag = "H" if stage == "stage3" else None
     q = r[(r["model"] == model) & (r["sampler"] == sampler) & (r["split"] == split)]
-    if feat_tag:
-        q = q[q["key"].str.contains("/H/")]
+    if stage == "stage3":
+        q = q[q["key"].str.contains(f"/{feat_tag}/")]
     return {f"clf__{k}": v for k, v in q.iloc[0]["params"].items()}
 
 
 def features_for(kind: str) -> list[str]:
     return C.PRE_FEATURES + (C.HIST_FEATURES if kind == "hist" else [])
+
+
+def stage_of(kind: str) -> tuple[str, str]:
+    """pre: Stage 2 model on schedule inputs; pre3: Stage 3 model on schedule inputs; hist: Stage 3 with rates."""
+    return {"pre": ("stage2", "P"), "pre3": ("stage3", "P"), "hist": ("stage3", "H")}[kind]
 
 
 def lc_job(df, sp, n, model, sampler, kind, stage):
@@ -60,7 +64,7 @@ def lc_job(df, sp, n, model, sampler, kind, stage):
     feats = features_for(kind)
     enc = C.Encoder(feats).fit(tr)
     pipe, _ = C.make_pipeline(model, None if sampler == "none" else sampler, seed)
-    pipe.set_params(**tuned_params(model, sampler, sp["split"], stage))
+    pipe.set_params(**tuned_params(model, sampler, sp["split"], stage[0], stage[1]))
     t0 = time.time()
     pipe.fit(enc.transform(tr), tr["DelayClass"].to_numpy())
     secs = time.time() - t0
@@ -71,9 +75,9 @@ def lc_job(df, sp, n, model, sampler, kind, stage):
 
 def learning(model, sampler, kind):
     df = C.load_sample()
-    stage = "stage3" if kind == "hist" else "stage2"
+    stage, tag = stage_of(kind)
     sizes = [s for s in SIZES if not (model == "SVC" and s > 30_000)]
-    jobs = [(df, sp, n, model, sampler, kind, stage) for sp in C.rolling_splits(df) for n in sizes]
+    jobs = [(df, sp, n, model, sampler, kind, (stage, tag)) for sp in C.rolling_splits(df) for n in sizes]
     res = Parallel(n_jobs=int(os.environ.get("N_JOBS", "4")))(delayed(lc_job)(*j) for j in jobs)
     out = pd.DataFrame(res)
     summ = []
@@ -97,7 +101,7 @@ def imp_job(df, sp, model, sampler, kind, stage, groups, repeats=5):
     feats = features_for(kind)
     enc = C.Encoder(feats).fit(tr)
     pipe, _ = C.make_pipeline(model, None if sampler == "none" else sampler, seed)
-    pipe.set_params(**tuned_params(model, sampler, sp["split"], stage))
+    pipe.set_params(**tuned_params(model, sampler, sp["split"], stage[0], stage[1]))
     Xtr = enc.transform(tr)
     ytr = tr["DelayClass"].to_numpy()
     if model == "SVC" and len(ytr) > C.SVC_ROWS:
@@ -124,9 +128,9 @@ def imp_job(df, sp, model, sampler, kind, stage, groups, repeats=5):
 
 def importance(model, sampler, kind):
     df = C.load_sample()
-    stage = "stage3" if kind == "hist" else "stage2"
+    stage, tag = stage_of(kind)
     res = Parallel(n_jobs=int(os.environ.get("N_JOBS", "4")))(
-        delayed(imp_job)(df, sp, model, sampler, kind, stage, GROUPS_BASE) for sp in C.rolling_splits(df))
+        delayed(imp_job)(df, sp, model, sampler, kind, (stage, tag), GROUPS_BASE) for sp in C.rolling_splits(df))
     D = pd.DataFrame([r["drop"] for r in res])
     rank = [{"group": g, "members": GROUPS_BASE[g], "mean_drop": float(D[g].mean()), "sd_drop": float(D[g].std(ddof=1))}
             for g in D.columns]
