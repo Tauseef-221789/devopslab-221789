@@ -30,3 +30,13 @@ ansible/inventory.ec2.ini
 *.pem
 backend/phpunit-junit.xml
 e2e/screenshots/
+data/raw/
+data/processed/
+__pycache__/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
