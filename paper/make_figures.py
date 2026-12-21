@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -67,6 +68,7 @@ def fig_learning_curve():
     ax.errorbar(d["n_train"] / 1000, d["f1_macro_mean"], yerr=d["f1_macro_sd"], color=C1, marker="o", ms=3.5, capsize=2)
     ax.set_xscale("log")
     ticks = d["n_train"].to_numpy() / 1000
+    ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
     ax.axvline(30, color=GREY, ls="--", lw=0.8)
     ax.text(31, ax.get_ylim()[0], " working size", fontsize=7, color=GREY, va="bottom")
