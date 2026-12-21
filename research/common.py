@@ -164,7 +164,7 @@ def fit_tuned(model: str, sampler: str | None, X: np.ndarray, y: np.ndarray, see
     if len(grid) and any(len(v) > 1 for v in grid.values()):
         sub = np.sort(rng.choice(len(y), size=min(TUNE_ROWS, len(y)), replace=False))
         folds = cv(sub) if callable(cv) else StratifiedKFold(3, shuffle=True, random_state=seed)
-        gs = GridSearchCV(pipe, grid, scoring="f1_macro", cv=folds, n_jobs=1 if model in ("RF", "KNN") else 3,
+        gs = GridSearchCV(pipe, grid, scoring="f1_macro", cv=folds, n_jobs=1,
                           error_score="raise")
         gs.fit(X[sub], y[sub])
         best = gs.best_params_
