@@ -301,5 +301,19 @@
   "sample_carriers": 19,
   "sample_airports": 380,
   "sample_days": 615,
-  "sample_tails": 6745
+  "sample_tails": 6745,
+  "checks": {
+    "late_flights": 65570,
+    "late_with_cause_minutes_share": 1.0,
+    "not_late_with_cause_minutes": 0,
+    "late_cause_sum_equals_arrdelay_share": 1.0,
+    "missing_values": {
+      "DepTime": 0,
+      "ArrTime": 0,
+      "DepDelay": 0,
+      "TaxiOut": 0,
+      "TaxiIn": 0,
+      "CRSElapsedTime": 0
+    }
+  }
 }

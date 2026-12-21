@@ -27,5 +27,25 @@
       0.021551662507083465
     ]
   },
-  "note": "post hoc; k fixed at 15; mean and SD over the 5 Stage 1 random splits; removed: Flight_Number_Reporting_Airline, FlightDateOrd, Origin, Dest"
+  "note": "post hoc; k fixed at 15; mean and SD over the 5 Stage 1 random splits; removed: Flight_Number_Reporting_Airline, FlightDateOrd, Origin, Dest",
+  "quantile scaling, all L1 inputs": {
+    "accuracy": [
+      0.9329866666666667,
+      0.001785372665735521
+    ],
+    "f1_macro": [
+      0.7252631986826407,
+      0.005397329042851862
+    ],
+    "mcc": [
+      0.7669412293500782,
+      0.005009334941742987
+    ]
+  },
+  "dep_delay_minmax_note": {
+    "min": -72.0,
+    "max": 2688.0,
+    "p95": 65.0,
+    "p95_scaled": 0.04963768115942029
+  }
 }

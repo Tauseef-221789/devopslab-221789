@@ -121,7 +121,7 @@ def table_importance():
     readable = {"Origin": "origin code", "Dest": "destination code", "Reporting_Airline": "carrier code",
                 "Flight_Number_Reporting_Airline": "flight number", "CRSDepTime": "scheduled departure", "DepHourBin": "hour bin",
                 "CRSArrTime": "scheduled arrival", "Month": "month", "DayOfYear": "day of year", "DayOfWeek": "day of week",
-                "Distance": "distance", "CRSElapsedTime": "scheduled block time"}
+                "Distance": "distance", "CRSElapsedTime": "scheduled elapsed time"}
 
     use_rates = d["features"] == "hist"
 
@@ -140,7 +140,7 @@ def table_importance():
         v = f"{x:.4f}"
         return "0.0000" if v == "-0.0000" else v.replace("-", "$-$")
 
-    rows = [f"{i + 1} & {g['group']} & {members(g)} & {val(g['mean_drop'])}\\,$\\pm$\\,{g['sd_drop']:.4f} \\\\" for i, g in enumerate(rank)]
+    rows = [f"{i + 1} & {g['group'].replace('block time', 'elapsed time')} & {members(g)} & {val(g['mean_drop'])}\\,$\\pm$\\,{g['sd_drop']:.4f} \\\\" for i, g in enumerate(rank)]
     (OUT / "tab_importance.tex").write_text("\n".join(rows[:10]) + "\n")
     (OUT / "tab_importance_full.tex").write_text("\n".join(rows) + "\n")
 

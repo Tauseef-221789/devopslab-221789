@@ -3,11 +3,11 @@
 
 \subsection{Source Files}\label{sec:source}
 
-The data are the Reporting Carrier On-Time Performance records of the United States Bureau of Transportation Statistics~\cite{bts2022ontime}, one file per month, each listing every domestic flight operated by the reporting carriers with its schedule, its actual times, its delays and, for delayed flights, the minutes attributed to five causes. The baseline study used the Kaggle redistribution of these records for 2018--2022~\cite{mulla2022flight}; we used the original monthly files of the same source because they need no account to download, their provenance is documented by the agency, and they contain the aircraft tail number needed to derive the previous-flight delay. A script downloads the files and checks each archive before use (Section~\ref{sec:devops}).
+The data are the Reporting Carrier On-Time Performance records of the BTS~\cite{bts2022ontime}, one file per month, each listing every domestic flight operated by the reporting carriers with its schedule, its actual times, its delays and, for delayed flights, the minutes attributed to five causes. The baseline study used the Kaggle redistribution of these records for 2018--2022~\cite{mulla2022flight}; we used the original monthly files of the same source because they need no account to download, their provenance is documented by the agency, and they contain the aircraft tail number needed to derive the previous-flight delay. A script downloads the files and checks each archive before use (Section~\ref{sec:devops}).
 
 \subsection{Selection of the Working Sample}\label{sec:sample}
 
-Twenty monthly files were used: January, April, July and October of each year from 2018 to 2022. One month per quarter covers every season in every year, including the collapse of traffic in the spring of 2020 and the recovery in 2021 and 2022, while keeping the download to 541~MB and the full monthly tables, read one at a time, within the memory of the machine used. The 20 files held 10,766,193 flight records (Table~\ref{tab:data}). Cancelled flights (318,701) and diverted flights (24,801) were removed, because they have no arrival delay and the baseline's label is undefined for them; the baseline study does not state how it treated them. The previous-flight delay was computed from the complete month before any further step, so that the previous leg of a sampled flight is found even when that leg itself is not sampled. From the 10,422,691 completed flights, 20,000 were then drawn at random from each month with a fixed seed, giving a working sample of 400,000 flights. Drawing the same number from every month keeps all months equally represented, which gives the six time-ordered test sets the same size and prevents the busiest months from dominating the training windows.
+Twenty monthly files were used: January, April, July and October of each year from 2018 to 2022. One month per quarter covers every season in every year, including the collapse of traffic in the spring of 2020 and the recovery in 2021 and 2022, while keeping the download to 541~MB and the full monthly tables, read one at a time, within the memory of the machine used. The 20 files held 10,766,193 flight records (Table~\ref{tab:data}). Canceled flights (318,701) and diverted flights (24,801) were removed, because they have no arrival delay and the baseline's label is undefined for them; the baseline study does not state how it treated them. The previous-flight delay was computed from the complete month before any further step, so that the previous leg of a sampled flight is found even when that leg itself is not sampled. From the 10,422,691 completed flights, 20,000 were then drawn at random from each month with a fixed seed, giving a working sample of 400,000 flights. Drawing the same number from every month keeps all months equally represented, which gives the six time-ordered test sets the same size and prevents the busiest months from dominating the training windows.
 
 \begin{table}[!t]
 \caption{Summary of the source records and the working sample}\label{tab:data}
@@ -20,7 +20,7 @@ Quantity & Value \\
 Source & BTS on-time performance \\
 Months used & Jan, Apr, Jul, Oct of 2018--2022 (20) \\
 Flight records in the 20 months & 10,766,193 \\
-Cancelled flights removed & 318,701 \\
+Canceled flights removed & 318,701 \\
 Diverted flights removed & 24,801 \\
 Completed flights & 10,422,691 \\
 Working sample (20,000 per month) & 400,000 \\
@@ -29,15 +29,18 @@ Working sample (20,000 per month) & 400,000 \\
 \quad large delay ($\geq$45 min) & 28,989 (7.2\%) \\
 Carriers / airports in the sample & 19 / 380 \\
 Distinct days / aircraft in the sample & 615 / 6,745 \\
-Training flights per model fit & 30,000 \\
+Training flights per model fit & 30,000\textsuperscript{a} \\
 Test flights per split: random / time-ordered & 7,500 / 20,000 \\
 \bottomrule
 \end{tabularx}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize \textsuperscript{a}SVC: 10,000 in Stage 1 and 5,000 in Stage 2 (Section~\ref{sec:setup}).}
 \end{table}
 
 \subsection{Target Definition and Class Balance}\label{sec:label}
 
-The target is the arrival delay class of Table~2 of the baseline study~\cite{albassam2025flight}: small for an arrival delay below 15 minutes, which includes early arrivals, medium for 15 to 44 minutes and large for 45 minutes or more. We used the signed arrival delay in minutes as reported by the BTS; using the delay with early arrivals set to zero gives the same classes. The baseline describes its target as binned from a column of delay hours, and its thresholds were applied exactly. The classes are strongly imbalanced: 83.6\% of the sampled flights are in the small class, 9.1\% in the medium class and 7.2\% in the large class. The balance also moves over time (Fig.~\ref{fig:classshare}). The combined share of medium and large delays lay between 17\% and 23\% in the sampled months of 2018 and 2019, fell to 4.9\% in April 2020, stayed between 8\% and 11\% until April 2021 and returned to between 16\% and 25\% in the test months from July 2021 on. A model trained on a window that contains 2020 therefore sees fewer delays than it meets at test time, which is one reason why the time-ordered results are lower than the random-split results and why they vary between test months.
+The target is the arrival delay class of Table~2 of the baseline study~\cite{albassam2025flight}: small for an arrival delay below 15 minutes, which includes early arrivals, medium for 15 to 44 minutes and large for 45 minutes or more. We used the signed arrival delay in minutes as reported by the BTS; using the delay with early arrivals set to zero gives the same classes. The baseline describes its target as binned from a column of delay hours, and its thresholds were applied exactly. The classes are strongly imbalanced: 83.6\% of the sampled flights are in the small class, 9.1\% in the medium class and 7.2\% in the large class. The balance also moves over time (Fig.~\ref{fig:classshare}). The combined share of medium and large delays lay between 17\% and 23\% in the sampled months of 2018 and 2019, was 13.7\% in January 2020, fell to 4.9\% in April 2020, stayed between 8\% and 11\% until April 2021 and returned to between 16\% and 25\% in the test months from July 2021 on. A model trained on a window that contains 2020 therefore sees fewer delays than it meets at test time, which is one reason why the time-ordered results are lower than the random-split results and why they vary between test months.
 
 \begin{figure}[!t]
 \centering
@@ -48,7 +51,7 @@ The target is the arrival delay class of Table~2 of the baseline study~\cite{alb
 
 \subsection{Preprocessing Operations}\label{sec:preprocessing}
 
-Each preprocessing operation and its reason is listed here in the order applied; the operations that depend on the split are described in Section~\ref{sec:method}. The five delay-cause columns are empty in the BTS files for flights that arrived less than 15 minutes late, and they were set to zero, which is the value they describe. No actual time, departure delay, taxi time or scheduled elapsed time was missing among the completed flights of the sample, so no imputation was needed; the median fill in the code is a safeguard that was never triggered. The flight date was converted to the number of days since 1 January 2018 and the day of the year was derived from it. The departure-hour bin divides the scheduled departure hour into six four-hour bins. The carrier and airport codes were encoded as integers learned on the training rows, and all inputs were scaled to the unit interval with statistics of the training rows only.
+Each preprocessing operation and its reason is listed here in the order applied; the operations that depend on the split are described in Section~\ref{sec:method}. The five delay-cause columns are empty in the BTS files for flights that arrived less than 15 minutes late, and they were set to zero, which is the value they describe. No actual time, departure delay, taxi time or scheduled elapsed time was missing among the completed flights of the sample, so no imputation was needed; the median fill in the code is a safeguard that was never triggered. The flight date was converted to the number of days since 1 January 2018 and the day of the year was derived from it. The departure-hour bin divides the scheduled departure hour into six four-hour bins, which separate night, early-morning, morning, afternoon, evening and late-evening departures; the baseline does not state its bin widths. The carrier and airport codes were encoded as integers learned on the training rows, and all inputs were scaled to the unit interval with statistics of the training rows only.
 
 \subsection{Sample Size and Its Justification}\label{sec:samplesize}
 

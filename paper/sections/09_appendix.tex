@@ -47,7 +47,7 @@ Model & Parameter & Grid & Most often selected \\
 Table~\ref{tab:ladder} gives the values plotted in Fig.~\ref{fig:ladder}. Table~\ref{tab:importance} in Section~\ref{sec:res-ladder} already contains the complete importance ranking of the final model, because its inputs form only nine groups.
 
 \begin{table}[!h]
-\caption{Leakage ladder (Stage 4): random forest with random oversampling as input groups are removed (means; macro-F1 with standard deviation over the splits)}\label{tab:ladder}
+\caption{Leakage ladder (Stage 4): RF with ROS as input groups are removed (means; macro-F1 with standard deviation over the splits; a minus sign means ``without'')}\label{tab:ladder}
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
@@ -79,6 +79,7 @@ Stage & Fits & Sum of fit times (h) & Longest fit (min) \\
 \end{tabular}
 \end{table}
 
+\phantomsection\pdfbookmark[1]{Declarations}{declarations}
 \section*{Declarations}
 
 \textit{Use of AI assistance.} An AI coding and writing assistant (Claude, Anthropic) was used to write the experiment scripts, to run the experiments, to check references against bibliographic databases and to draft and revise the text. The author directed the work, and every number in the paper is produced by the scripts in the study's repository from the public data. The author takes responsibility for the content.

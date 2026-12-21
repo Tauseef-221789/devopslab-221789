@@ -50,8 +50,8 @@ def fig_class_share():
     sh = np.array([p["class_share_full"] for p in per])
     fig, ax = plt.subplots(figsize=(COL, 1.9))
     x = np.arange(len(lab))
-    ax.bar(x, sh[:, 1] * 100, color=C2, width=0.75, label="medium (15–44 min)")
-    ax.bar(x, sh[:, 2] * 100, bottom=sh[:, 1] * 100, color=C1, width=0.75, label=r"large ($\geq$45 min)")
+    ax.bar(x, sh[:, 1] * 100, color=C2, width=0.75, label="medium (15 to 44 min)")
+    ax.bar(x, sh[:, 2] * 100, bottom=sh[:, 1] * 100, color=C1, width=0.75, label="large (45 min or more)")
     ax.set_xticks(x[::2], [lab[i] for i in range(0, len(lab), 2)], rotation=45, ha="right")
     ax.set_ylabel("Share of completed flights (%)")
     ax.axvspan(13.5, 19.5, color=GREY, alpha=0.12, lw=0)
@@ -93,6 +93,7 @@ def fig_model_comparison():
         rows.append((m, ref[ref["model"] == m]["f1_macro"].to_numpy()))
     rows.sort(key=lambda x: x[1].mean())
     fig, ax = plt.subplots(figsize=(COL, 2.6))
+    fig.subplots_adjust(left=0.45, right=0.98, top=0.98, bottom=0.16)
     for i, (lab, v) in enumerate(rows):
         col = C2 if "Stage 3" in lab else (GREY if lab in ("Majority class", "Departure-hour rule") else C1)
         ax.scatter(v, np.full(len(v), i) + np.linspace(-0.12, 0.12, len(v)), s=7, color=col, alpha=0.7, lw=0)
@@ -100,18 +101,19 @@ def fig_model_comparison():
     ax.set_yticks(range(len(rows)), [x[0] for x in rows])
     ax.set_xlabel("Macro-F1 on each of the 6 test months (bar: mean)")
     ax.grid(axis="x", lw=0.3, alpha=0.5)
-    fig.savefig(OUT / "fig_model_comparison.pdf")
+    fig.savefig(OUT / "fig_model_comparison.pdf", bbox_inches=None)
 
 
 def fig_importance():
     fi = load("feature_importance.json")
     d = pd.DataFrame(fi["ranking"]).head(10).iloc[::-1]
-    fig, ax = plt.subplots(figsize=(COL, 2.4))
+    fig, ax = plt.subplots(figsize=(COL, 2.3))
+    fig.subplots_adjust(left=0.47, right=0.97, top=0.98, bottom=0.18)
     ax.barh(range(len(d)), d["mean_drop"], xerr=d["sd_drop"], color=C1, height=0.6, error_kw={"lw": 0.7, "capsize": 1.5})
-    ax.set_yticks(range(len(d)), d["group"])
-    ax.set_xlabel("Drop in macro-F1 when permuted (mean ± SD, 6 splits)")
+    ax.set_yticks(range(len(d)), [g.replace("block time", "elapsed time") for g in d["group"]])
+    ax.set_xlabel("Drop in macro-F1 when permuted\n(mean ± SD over 6 splits)")
     ax.axvline(0, color="black", lw=0.5)
-    fig.savefig(OUT / "fig_importance.pdf")
+    fig.savefig(OUT / "fig_importance.pdf", bbox_inches=None)
 
 
 def fig_ladder():

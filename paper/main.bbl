@@ -55,16 +55,42 @@ D.~B. Bisandu, I.~Moulitsas, and S.~Filippone, ``Social ski driver conditional
 \bibitem{carvalho2021relevance}
 \BIBentryALTinterwordspacing
 L.~Carvalho \emph{et~al.}, ``On the relevance of data science for flight delay
-  research: a systematic review,'' \emph{Transport Rev.}, vol.~41, no.~4, pp.
+  research: a systematic review,'' \emph{Transp. Rev.}, vol.~41, no.~4, pp.
   499--528, Jul. 2021. [Online]. Available:
   \url{https://doi.org/10.1080/01441647.2020.1861123}
 \BIBentrySTDinterwordspacing
+
+\bibitem{bts2022ontime}
+{U.S. Department of Transportation, Bureau of Transportation Statistics},
+  ``{Reporting Carrier On-Time Performance} (1987--present),'' [Online].
+  Available: \url{https://www.transtats.bts.gov/}, {A}ccessed: Dec. 21, 2026.
+
+\bibitem{mulla2022flight}
+R.~Mulla, ``{Flight Status Prediction},'' [Online]. Available:
+  \url{https://www.kaggle.com/datasets/robikscube/flight-delay-dataset-20182022},
+  {K}aggle dataset. {A}ccessed: Dec. 21, 2026.
 
 \bibitem{kalliguddi2017predictive}
 \BIBentryALTinterwordspacing
 A.~M. Kalliguddi and A.~K. Leboulluec, ``Predictive modeling of aircraft flight
   delay,'' \emph{Universal J. Manage.}, vol.~5, no.~10, pp. 485--491, Oct.
   2017. [Online]. Available: \url{https://doi.org/10.13189/ujm.2017.051003}
+\BIBentrySTDinterwordspacing
+
+\bibitem{guvercin2021forecasting}
+\BIBentryALTinterwordspacing
+M.~G{\"u}vercin, N.~Ferhatosmano{\u{g}}lu, and B.~Gedik, ``Forecasting flight
+  delays using clustered models based on airport networks,'' \emph{IEEE Trans.
+  Intell. Transp. Syst.}, vol.~22, no.~5, pp. 3179--3189, May 2021. [Online].
+  Available: \url{https://doi.org/10.1109/tits.2020.2990960}
+\BIBentrySTDinterwordspacing
+
+\bibitem{kim2024prediction}
+\BIBentryALTinterwordspacing
+S.~Kim and E.~Park, ``Prediction of flight departure delays caused by weather
+  conditions adopting data-driven approaches,'' \emph{J. Big Data}, vol.~11,
+  no.~1, Jan. 2024, {A}rt. no. 11. [Online]. Available:
+  \url{https://doi.org/10.1186/s40537-023-00867-5}
 \BIBentrySTDinterwordspacing
 
 \bibitem{meel2020predicting}
@@ -84,28 +110,12 @@ M.~C. Atl{\i}o{\u{g}}lu, M.~Bolat, M.~{\c{S}}ahin, V.~Tunal{\i}, and
   \url{https://doi.org/10.16984/saufenbilder.710107}
 \BIBentrySTDinterwordspacing
 
-\bibitem{guvercin2021forecasting}
-\BIBentryALTinterwordspacing
-M.~G{\"u}vercin, N.~Ferhatosmano{\u{g}}lu, and B.~Gedik, ``Forecasting flight
-  delays using clustered models based on airport networks,'' \emph{IEEE Trans.
-  Intell. Transp. Syst.}, vol.~22, no.~5, pp. 3179--3189, May 2021. [Online].
-  Available: \url{https://doi.org/10.1109/tits.2020.2990960}
-\BIBentrySTDinterwordspacing
-
 \bibitem{cai2022deep}
 \BIBentryALTinterwordspacing
 K.~Cai, Y.~Li, Y.-P. Fang, and Y.~Zhu, ``A deep learning approach for flight
   delay prediction through time-evolving graphs,'' \emph{IEEE Trans. Intell.
   Transp. Syst.}, vol.~23, no.~8, pp. 11\,397--11\,407, Aug. 2022. [Online].
   Available: \url{https://doi.org/10.1109/tits.2021.3103502}
-\BIBentrySTDinterwordspacing
-
-\bibitem{kim2024prediction}
-\BIBentryALTinterwordspacing
-S.~Kim and E.~Park, ``Prediction of flight departure delays caused by weather
-  conditions adopting data-driven approaches,'' \emph{J. Big Data}, vol.~11,
-  no.~1, Jan. 2024, {A}rt. no. 11. [Online]. Available:
-  \url{https://doi.org/10.1186/s40537-023-00867-5}
 \BIBentrySTDinterwordspacing
 
 \bibitem{yuan2025multi}
@@ -116,21 +126,12 @@ Y.~Yuan, Y.~Wang, and C.~S. Lai, ``Multi-attribute data-driven flight departure
   Available: \url{https://doi.org/10.3390/aerospace12030246}
 \BIBentrySTDinterwordspacing
 
-\bibitem{bts2022ontime}
-{U.S. Department of Transportation, Bureau of Transportation Statistics},
-  ``Reporting carrier on-time performance (1987--present),'' [Online].
-  Available: \url{https://www.transtats.bts.gov/}, accessed: Dec. 21, 2026.
-
-\bibitem{mulla2022flight}
-R.~Mulla, ``Flight status prediction,'' [Online]. Available:
-  \url{https://www.kaggle.com/datasets/robikscube/flight-delay-dataset-20182022},
-  kaggle dataset. Accessed: Dec. 21, 2026.
-
 \bibitem{breiman1984classification}
 \BIBentryALTinterwordspacing
 L.~Breiman, J.~H. Friedman, R.~A. Olshen, and C.~J. Stone, \emph{Classification
-  and Regression Trees}.\hskip 1em plus 0.5em minus 0.4em\relax Routledge,
-  2017. [Online]. Available: \url{https://doi.org/10.1201/9781315139470}
+  and Regression Trees}.\hskip 1em plus 0.5em minus 0.4em\relax Boca Raton, FL,
+  USA: Routledge, 2017, {R}eprint of the 1984 edition. [Online]. Available:
+  \url{https://doi.org/10.1201/9781315139470}
 \BIBentrySTDinterwordspacing
 
 \bibitem{breiman2001random}
@@ -172,7 +173,7 @@ J.~H. Friedman, ``Greedy function approximation: A gradient boosting machine,''
 \BIBentryALTinterwordspacing
 G.~Ke \emph{et~al.}, ``{LightGBM}: A highly efficient gradient boosting
   decision tree,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. ({NeurIPS})},
-  vol.~30, 2017. [Online]. Available:
+  vol.~30, Long Beach, CA, USA, 2017, pp. 3146--3154. [Online]. Available:
   \url{https://proceedings.neurips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html}
 \BIBentrySTDinterwordspacing
 
@@ -204,8 +205,8 @@ G.~Lema{\^\i}tre, F.~Nogueira, and C.~K. Aridas, ``Imbalanced-learn: A {Python}
 \bibitem{micci2001preprocessing}
 \BIBentryALTinterwordspacing
 D.~Micci-Barreca, ``A preprocessing scheme for high-cardinality categorical
-  attributes in classification and prediction problems,'' \emph{SIGKDD Explor.
-  Newsl.}, vol.~3, no.~1, pp. 27--32, Jul. 2001. [Online]. Available:
+  attributes in classification and prediction problems,'' \emph{ACM SIGKDD
+  Explor. Newsl.}, vol.~3, no.~1, pp. 27--32, Jul. 2001. [Online]. Available:
   \url{https://doi.org/10.1145/507533.507538}
 \BIBentrySTDinterwordspacing
 
@@ -224,26 +225,18 @@ S.~Kapoor and A.~Narayanan, ``Leakage and the reproducibility crisis in
   \url{https://doi.org/10.1016/j.patter.2023.100804}
 \BIBentrySTDinterwordspacing
 
-\bibitem{bergmeir2012use}
-\BIBentryALTinterwordspacing
-C.~Bergmeir and J.~M. Ben{\'i}tez, ``On the use of cross-validation for time
-  series predictor evaluation,'' \emph{Inf. Sci.}, vol. 191, pp. 192--213, May
-  2012. [Online]. Available: \url{https://doi.org/10.1016/j.ins.2011.12.028}
-\BIBentrySTDinterwordspacing
-
 \bibitem{tashman2000out}
 \BIBentryALTinterwordspacing
 L.~J. Tashman, ``Out-of-sample tests of forecasting accuracy: an analysis and
-  review,'' \emph{Int. J. Forecasting}, vol.~16, no.~4, pp. 437--450, Oct.
-  2000. [Online]. Available:
-  \url{https://doi.org/10.1016/s0169-2070(00)00065-0}
+  review,'' \emph{Int. J. Forecast.}, vol.~16, no.~4, pp. 437--450, Oct. 2000.
+  [Online]. Available: \url{https://doi.org/10.1016/s0169-2070(00)00065-0}
 \BIBentrySTDinterwordspacing
 
 \bibitem{chicco2020advantages}
 \BIBentryALTinterwordspacing
 D.~Chicco and G.~Jurman, ``The advantages of the {Matthews} correlation
   coefficient ({MCC}) over {F1} score and accuracy in binary classification
-  evaluation,'' \emph{BMC Genomics}, vol.~21, no.~1, Dec. 2020, {A}rt. no. 6.
+  evaluation,'' \emph{BMC Genomics}, vol.~21, no.~1, Jan. 2020, {A}rt. no. 6.
   [Online]. Available: \url{https://doi.org/10.1186/s12864-019-6413-7}
 \BIBentrySTDinterwordspacing
 
