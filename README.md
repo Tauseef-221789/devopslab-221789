@@ -270,8 +270,8 @@ request into `main` ran before the merge.
 | Live dashboard on AWS | [docs/evidence/live-aws-dashboard.png](docs/evidence/live-aws-dashboard.png) |
 | Live API health JSON (build `1.0.0+e27f547`, older than the current build) | [docs/evidence/live-api-health.json](docs/evidence/live-api-health.json) |
 | Green runs list (points at commit e27f547) | [docs/evidence/ci-runs.md](docs/evidence/ci-runs.md) |
-| Screenshots of the three green pipeline runs | to be added by owner |
-| Screenshot of a green PHPUnit and Playwright log | to be added by owner |
+| Screenshots of the three green pipeline runs on `main` (commit 3bec4da) | [`ci-backend-main.png`](docs/evidence/ci-backend-main.png), [`ci-frontend-main.png`](docs/evidence/ci-frontend-main.png), [`ci-integration-e2e-main.png`](docs/evidence/ci-integration-e2e-main.png) |
+| Live dashboard serving this study's results (version 1.0.0+3bec4da) | [`live-dashboard-study-results.png`](docs/evidence/live-dashboard-study-results.png) |
 
 **Container images (GHCR, public).** Download sizes of the `latest` tags, measured 2026-12-21 from the registry:
 backend 177.3 MiB (26 layers), frontend 20.7 MiB (12 layers). Local uncompressed sizes recorded in
