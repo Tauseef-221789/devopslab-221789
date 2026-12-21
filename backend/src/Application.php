@@ -5,21 +5,27 @@ declare(strict_types=1);
 namespace App;
 
 use App\Controller\ApiController;
+use App\Controller\AuthController;
 use App\Http\Cors;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\ResultsRepository;
+use App\Repository\UserRepository;
+use PDOException;
 use RuntimeException;
 
 /** Front controller: routing, CORS and uniform JSON error handling. */
 final class Application
 {
     private readonly ApiController $api;
+    private readonly AuthController $auth;
     private readonly Cors $cors;
 
     public function __construct(Config $config)
     {
         $this->api = new ApiController(new ResultsRepository($config->datasetPath), $config);
+        // The SQLite file is only opened on the first auth request, so the results API never depends on it.
+        $this->auth = new AuthController(new UserRepository($config->usersDbPath));
         $this->cors = new Cors($config->allowedOrigins);
     }
 
@@ -31,6 +37,8 @@ final class Application
 
         try {
             $response = $this->dispatch($request);
+        } catch (PDOException) {
+            $response = Response::json(['status' => 'error', 'message' => 'Accounts are unavailable.'], 503);
         } catch (RuntimeException) {
             $response = Response::json(['status' => 'error', 'message' => 'The benchmark dataset could not be read.'], 500);
         }
@@ -48,6 +56,10 @@ final class Application
             '/api/summary' => ['GET' => $this->api->summary(...)],
             '/api/model-status' => ['GET' => $this->api->modelStatus(...)],
             '/api/predict/staged' => ['POST' => $this->api->predictStaged(...)],
+            '/api/auth/register' => ['POST' => $this->auth->register(...)],
+            '/api/auth/login' => ['POST' => $this->auth->login(...)],
+            '/api/auth/me' => ['GET' => $this->auth->me(...)],
+            '/api/auth/logout' => ['POST' => $this->auth->logout(...)],
         ];
 
         if (!isset($routes[$request->path])) {

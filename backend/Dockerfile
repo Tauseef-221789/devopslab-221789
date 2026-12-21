@@ -20,6 +20,7 @@ LABEL org.opencontainers.image.title="flight-delay-backend" \
 
 ENV APP_VERSION=${APP_VERSION} \
     DATASET_PATH=/app/dataset/flight_delay_results.csv \
+    USERS_DB_PATH=/app/data/users.sqlite \
     CORS_ALLOWED_ORIGINS=http://localhost:4200,http://127.0.0.1:4200
 
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
@@ -29,6 +30,8 @@ COPY docker/php.ini "$PHP_INI_DIR/conf.d/99-app.ini"
 COPY docker/ports.conf /etc/apache2/ports.conf
 COPY docker/vhost.conf /etc/apache2/sites-available/app.conf
 RUN a2ensite app >/dev/null
+# Accounts live in SQLite; the container root is read-only, so compose mounts a volume here.
+RUN mkdir -p /app/data && chown www-data:www-data /app/data
 
 WORKDIR /app
 COPY --from=vendor /app/vendor ./vendor

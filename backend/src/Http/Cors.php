@@ -12,7 +12,7 @@ namespace App\Http;
 final class Cors
 {
     private const METHODS = 'GET, POST, OPTIONS';
-    private const HEADERS = 'Content-Type, Accept';
+    public const HEADERS = 'Content-Type, Accept, Authorization';
 
     /** @param list<string> $allowedOrigins */
     public function __construct(private readonly array $allowedOrigins)
