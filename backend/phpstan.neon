@@ -1,0 +1,7 @@
+# Static analysis for the PHP backend. Level 8 passes with no baseline and no ignored errors.
+# (Level 9 "max" only adds strict "mixed" checks, which the json_decode()-based tests would need many casts for.)
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests

@@ -57,6 +57,62 @@ jobs:
         working-directory: e2e
         run: npx playwright test
 
+      # Module 5 (Ansible): install and verify a monitoring tool (htop) in every running container.
+      # The containers have no Python, so the playbook uses the raw module over `docker exec`.
+      - name: Recreate the containers without production hardening (CI only, for package installs)
+        run: |
+          docker compose -f compose.yaml -f ansible/compose.ci-monitoring.yaml up -d --no-build --force-recreate --wait --wait-timeout 180
+          docker compose ps
+
+      - name: Install Ansible and the community.docker collection
+        run: |
+          pipx install ansible-core
+          ansible --version
+          ansible-galaxy collection install community.docker
+
+      - name: Ansible run 1 - install and verify the monitoring tool in all containers
+        env:
+          ANSIBLE_NOCOLOR: "1"
+        run: |
+          set -o pipefail
+          ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml | tee ansible-run1.log
+
+      - name: Ansible run 2 - must be idempotent (changed=0)
+        env:
+          ANSIBLE_NOCOLOR: "1"
+        run: |
+          set -o pipefail
+          ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml | tee ansible-run2.log
+
+      - name: Check the Ansible recaps (both hosts ok, second run changed=0)
+        run: |
+          status=0
+          for log in ansible-run1.log ansible-run2.log; do
+            for host in flight-delay-backend flight-delay-frontend; do
+              if ! grep -Eq "^${host} +: ok=[0-9]+ +changed=[0-9]+ +unreachable=0 +failed=0" "$log"; then
+                echo "::error::$log: $host is missing from the recap or has unreachable/failed tasks"
+                status=1
+              fi
+            done
+          done
+          if grep -E 'changed=[1-9]' ansible-run2.log; then
+            echo "::error::Second Ansible run changed something: the playbook is not idempotent"
+            status=1
+          fi
+          echo "--- run 1 recap ---"; grep -E '^flight-delay-.* : ok=' ansible-run1.log || true
+          echo "--- run 2 recap ---"; grep -E '^flight-delay-.* : ok=' ansible-run2.log || true
+          exit $status
+
+      - name: Upload the Ansible run logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ansible-logs
+          path: |
+            ansible-run1.log
+            ansible-run2.log
+          if-no-files-found: ignore
+
       - name: Show container logs on failure
         if: failure()
         run: docker compose logs --no-color --tail=200
