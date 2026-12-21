@@ -1,0 +1,88 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,fit,backgrounds}
+\usepackage{microtype}
+% flushend removed: it dropped the author biography after the references
+\usepackage{stfloats}
+\usepackage[obeyspaces,spaces]{url}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,breaklinks=true]{hyperref}
+
+\providecommand{\doi}[1]{doi:\,\href{https://doi.org/#1}{\nolinkurl{#1}}}
+\DeclareUrlCommand\code{\urlstyle{tt}}
+\Urlmuskip=0mu plus 1mu\relax
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\pmsd}{\ensuremath{\pm}}
+\newcommand{\ThisStudyResult}{Baseline design: accuracy 1.000. Schedule only, time-ordered: macro-F1 0.349 (0.366 with historical rates)}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\newcommand{\eqn}[1]{Eq.~(\ref{#1})}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+\definecolor{cData}{HTML}{EEF1F2}
+\definecolor{cTable}{HTML}{DDEBEA}
+\definecolor{cModel}{HTML}{F3EAD6}
+\definecolor{cEval}{HTML}{E6EDF7}
+\definecolor{cLine}{HTML}{1F2E35}
+\definecolor{cMuted}{HTML}{6B7780}
+\tikzset{
+  >={Stealth[length=2.2mm,width=1.6mm]},
+  blk/.style={draw=cLine, line width=0.6pt, rounded corners=2pt, align=center, font=\footnotesize, inner sep=2.5pt},
+  flow/.style={->, draw=cLine, line width=0.7pt},
+  lbl/.style={font=\scriptsize, text=cLine, inner sep=1.5pt},
+}
+\hyphenation{Ada-SYN}
+\emergencystretch=2em
+
+\hypersetup{pdftitle={Flight Delay Classification Without Post-Departure Information: A Leakage Audit and Time-Ordered Reproduction of a Six-Classifier Benchmark on US Bureau of Transportation Statistics Data, 2018--2022}, pdfauthor={[AUTHOR NAME]}}
+
+\raggedbottom
+\begin{document}
+\bstctlcite{ctl}
+
+\markboth{[AUTHOR NAME]: Flight Delay Classification Without Post-Departure Information}%
+{[AUTHOR NAME]: Flight Delay Classification Without Post-Departure Information}
+
+\title{Flight Delay Classification Without Post-Departure Information: A Leakage Audit and Time-Ordered Reproduction of a Six-Classifier Benchmark on US Bureau of Transportation Statistics Data, 2018--2022}
+
+\author{[AUTHOR NAME]%
+\thanks{[AUTHOR NAME] ([STUDENT ID]) is with [DEPARTMENT, UNIVERSITY, CITY, COUNTRY] (e-mail: [EMAIL]).}}
+
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_related}
+\input{sections/03_dataset}
+\input{sections/04_methodology}
+\input{sections/05_results}
+\input{sections/06_discussion}
+\input{sections/07_limitations_devops}
+\input{sections/08_conclusion}
+\input{sections/09_appendix}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\input{sections/10_bio}
+
+\end{document}

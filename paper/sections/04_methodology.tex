@@ -1,0 +1,142 @@
+% ======================================================================
+\section{Methodology}\label{sec:method}
+
+This section describes each operation in the order in which it was applied. For every choice it states the alternative that was considered and the reason for the choice. All decisions were written down before any experiment of this study was run; the exceptions, reduced training sizes for SVC and a shortened learning curve, are reported as departures in Sections~\ref{sec:setup} and~\ref{sec:samplesize}, and three details recorded only afterwards (the tuning subsample, the form of the departure-hour rule and the naming of a primary Stage~3 configuration) are stated where they are described.
+
+\subsection{Experimental Stages}\label{sec:stages}
+
+The experiments were organized as four stages, and the same names are used in the scripts, the result files and the rest of this paper. Fig.~\ref{fig:stages} sets the four stages side by side, with the inputs, the split, the models and the result file of each, so that any stage can be compared with any other and not only with the one before it.
+
+Stage~1, the reproduction, re-ran the baseline study's design as closely as the public data allowed. It used the baseline's listed inputs (24 once the label is removed), its six classifiers, its three resampling methods, MinMax scaling, grid search and a random stratified 80/20 split, repeated with five seeds. Its purpose was to establish whether the reported accuracy of about 0.90 can be obtained from the inputs as listed and, because one of those inputs is the arrival delay from which the class label is derived, it was run twice: once with the inputs exactly as listed (L0) and once without the arrival delay (L1).
+
+Stage~2, the model comparison, changed two things at once relative to Stage~1, and both changes follow from the intended use of a delay classifier, which is to predict the delay class of a flight before it departs. The inputs were restricted to fields that are published in the schedule, and the split became time-ordered, so that every model was trained on earlier months and tested on a later month. The same six classifiers and three resampling methods were evaluated, together with a variant without resampling and two reference baselines. The stage selected one configuration by its mean macro-averaged F1 score over six splits.
+
+Stage~3, the improvement experiment, kept the Stage~2 splits and test months unchanged and added historical delay rates computed from the training window, together with a histogram gradient boosting classifier. It differed from Stage~2 only in the information given to the models and in one added model family, so the paired comparison against the selected Stage~2 configuration isolates the effect of these additions. A decision rule fixed in advance determined whether the addition counted as an improvement.
+
+Stage~4, the leakage ladder, is the main methodological addition of this study. It took the baseline's best configuration, RF with ROS, removed the post-departure inputs in three cumulative groups (L1 to L3) and finally reduced the inputs to the schedule-only set used in Stage~2 (L4). Every rung was evaluated under both the random split of Stage~1 and the time-ordered split of Stage~2. Whereas Stage~1 asks whether the baseline's number can be obtained, Stage~4 asks which information the number depends on, and how much of it survives at prediction time.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  col/.style={blk, text width=39mm, minimum height=56mm, anchor=north, align=left, font=\scriptsize},
+  head/.style={blk, text width=39mm, minimum height=7mm, anchor=south, font=\footnotesize\bfseries}]
+\node[col, fill=cData] (s1) at (0,0) {%
+\textbf{Purpose:} reproduce the baseline's protocol and test whether its accuracy depends on the arrival delay.\\[2pt]
+\textbf{Inputs:} 24 of the baseline's 25 listed inputs, the label removed (L0), and the same without arrival delay (L1).\\[2pt]
+\textbf{Split:} random stratified 80/20 of 37,500 pooled flights; 5 seeds.\\[2pt]
+\textbf{Models:} DT, RF, SVC, LR, KNN, NB $\times$ ROS, SMOTE, ADASYN (18 configurations).\\[2pt]
+\textbf{Changed from previous:} none (first stage).\\[2pt]
+\textbf{Output:} result file of Stage 1};
+\node[col, fill=cTable, right=3mm of s1.north east, anchor=north west] (s2) {%
+\textbf{Purpose:} compare models when only schedule information is available.\\[2pt]
+\textbf{Inputs:} 12 pre-departure schedule fields (L4).\\[2pt]
+\textbf{Split:} rolling origin, 6 test months (2021-07 to 2022-10), 8-month training windows.\\[2pt]
+\textbf{Models:} the 6 classifiers $\times$ (3 resamplers or none); majority class; departure-hour rule.\\[2pt]
+\textbf{Changed from Stage 1:} inputs restricted and split made time-ordered.\\[2pt]
+\textbf{Output:} result file of Stage 2};
+\node[col, fill=cModel, right=3mm of s2.north east, anchor=north west] (s3) {%
+\textbf{Purpose:} test whether historical delay rates and gradient boosting improve the selected model.\\[2pt]
+\textbf{Inputs:} L4 plus 12 historical delay rates from the training window.\\[2pt]
+\textbf{Split:} identical to Stage 2.\\[2pt]
+\textbf{Models:} selected Stage 2 configuration, RF + ROS, histogram gradient boosting (with and without rates).\\[2pt]
+\textbf{Changed from Stage 2:} added inputs and one model family; pre-set decision rule.\\[2pt]
+\textbf{Output:} result file of Stage 3};
+\node[col, fill=cEval, right=3mm of s3.north east, anchor=north west] (s4) {%
+\textbf{Purpose:} measure how much of the baseline's accuracy comes from post-departure information.\\[2pt]
+\textbf{Inputs:} ladder L0 $\rightarrow$ L4 (arrival delay, delay causes, in-flight observations removed in turn).\\[2pt]
+\textbf{Split:} both: random (5 seeds) and rolling origin (6 splits).\\[2pt]
+\textbf{Models:} RF + ROS, the baseline's best configuration.\\[2pt]
+\textbf{Relation to earlier stages:} one model; inputs varied; the splits of Stages 1 and 2.\\[2pt]
+\textbf{Output:} result file of Stage 4};
+\foreach \s/\t in {s1/Stage 1: Reproduction, s2/Stage 2: Model comparison, s3/Stage 3: Improvement, s4/Stage 4: Leakage ladder}
+  \node[head, fill=white] at (\s.north) {\t};
+\end{tikzpicture}
+\caption{The four experimental stages side by side. Each column gives the purpose, the inputs, the split, the models, what changed from the previous stage and the result file. Stages 2 and 3 share identical splits and test months, so their results are paired; Stages 1 and 4 share the random splits, and Stages 2 and 4 share the time-ordered splits.}
+\label{fig:stages}
+\end{figure*}
+
+\subsection{Input Features and the Leakage Guard}\label{sec:features}
+
+The baseline study listed 25 inputs~\cite{albassam2025flight}. One of them, the delay category, is the class label itself, and it was removed in every experiment. The remaining 24 were mapped to the corresponding fields of the BTS file: flight date (as a day count), day of week, month, carrier, flight number, origin, destination, scheduled departure and arrival times, distance, actual departure and arrival times, departure delay, arrival delay, taxi-out and taxi-in times, the five delay-cause minutes (carrier, weather, National Airspace System (NAS), security and late aircraft), previous-flight delay, day of year and a departure-hour bin. The baseline does not define the previous-flight delay; we read it as the arrival delay of the same aircraft's previous scheduled flight on the same day, identified by the tail number, and computed it from the complete month before sampling. The departure-hour bin divides the scheduled departure hour into six four-hour bins, because the baseline does not state its bin widths.
+
+A leakage guard was applied by asking, for each input, at what moment its value becomes known~\cite{kaufman2012leakage,kapoor2023leakage}. The arrival delay is the quantity the label is binned from, so it determines the label exactly. The delay-cause minutes encode the label almost as directly: in the working sample they were non-zero for every flight that arrived at least 15 minutes late, zero for every other flight, and for the late flights their sum equaled the arrival delay exactly, so the sum of the five inputs reproduces the arrival delay of every delayed flight. The actual departure and arrival times, the departure delay and the taxi times are observed only once the flight is under way. The previous-leg arrival delay is known before departure only if the inbound aircraft has already landed, which holds for a prediction made shortly before departure but not for one made a day ahead. These considerations define the five rungs of the leakage ladder: L0, the inputs as listed; L1, without the arrival delay; L2, also without the five delay-cause minutes; L3, also without the five in-flight observations, which leaves the schedule fields, the flight date and the previous-leg delay; and L4, the pre-departure schedule set. L4 contains the 12 fields that are published before a flight operates: month, day of week, day of year, carrier, flight number, origin, destination, scheduled departure time, scheduled arrival time, departure-hour bin, scheduled elapsed time and distance. The flight date was left out of L4 because under a time-ordered split every test date lies outside the training range, and the previous-leg delay was left out because it is not known at a fixed lead time before departure. Stages 2 and 3 used only L4 and the historical rates derived from it.
+
+\subsection{Encoding and Scaling}\label{sec:encoding}
+
+The carrier, origin and destination codes were converted to integer codes learned on the training part; a code not seen in training received the value $-1$. One-hot encoding was considered and rejected, because the 380 airports in the sample would have produced more than 750 columns, which makes SVC and KNN impractical on the available hardware, and the baseline study does not state its encoding. All inputs were then scaled to the unit interval with the MinMax transformation used by the baseline~\cite{albassam2025flight,pedregosa2011scikit},
+\begin{equation}
+x'_{ij} = \frac{x_{ij} - \min_k x_{kj}}{\max_k x_{kj} - \min_k x_{kj}}, \label{eq:minmax}
+\end{equation}
+where $x_{ij}$ is the value of input $j$ for flight $i$ and the minimum and maximum are taken over the training rows $k$ only, so that no information from the test part enters the transformation.
+
+\subsection{Class-Imbalance Resampling}\label{sec:resampling}
+
+About 84\% of completed flights fall in the small-delay class (Section~\ref{sec:data}), so a classifier can reach high accuracy by ignoring the two minority classes. Following the baseline, three resampling methods were applied to the training part only. ROS duplicates randomly chosen minority-class rows until every class has as many rows as the majority class. SMOTE creates a new row on the segment between a minority row $\mathbf{x}_i$ and one of its $k=5$ nearest minority neighbors $\mathbf{x}_{nn}$~\cite{chawla2002smote},
+\begin{equation}
+\mathbf{x}_{\mathrm{new}} = \mathbf{x}_i + \lambda\,(\mathbf{x}_{nn} - \mathbf{x}_i), \qquad \lambda \sim U(0,1). \label{eq:smote}
+\end{equation}
+ADASYN uses the same interpolation but assigns each minority row a number of synthetic rows proportional to $r_i = \Delta_i / K$, the share of majority rows among its $K=5$ nearest neighbors, so that more rows are generated where the minority class is hard to learn~\cite{he2008adasyn}. The order of operations matters. Resampling before the split copies or interpolates rows that later appear in the test part, which inflates every test metric. All resampling was therefore placed inside the model pipeline of the imbalanced-learn library~\cite{lemaitre2017imbalanced}, so that it was applied only to the rows being fitted, including inside each inner tuning fold. The baseline study states that resampling was applied to the training data but not whether it was applied inside the cross-validation folds. In Stage~2 every classifier was also run without resampling, which shows whether resampling helps at all once the inputs are restricted.
+
+\subsection{Models and the Reason for Including Each}\label{sec:models}
+
+Six classifiers were evaluated because they are the six of the baseline study, and a reproduction must use the same model set. Each was implemented with scikit-learn~\cite{pedregosa2011scikit}, and each was tuned over a small grid by the procedure of Section~\ref{sec:splits}, with the macro-averaged F1 score as the selection criterion. DT is the classification and regression tree of Breiman et al.~\cite{breiman1984classification}; it was included as the baseline's joint best model with SMOTE and as the interpretable single-tree reference, and its maximum depth was tuned over 8, 16 and unlimited. RF averages 200 trees grown on bootstrap samples with random input subsets~\cite{breiman2001random}, a number beyond which the error of a forest changes little because it converges as trees are added~\cite{breiman2001random}; it is the baseline's other best model and the configuration audited in Stage~4, and its maximum depth was tuned over 16 and unlimited. SVC with a radial basis function kernel~\cite{cortes1995support} represents margin-based nonlinear models; its penalty $C$ was tuned over 1 and 10, with the kernel width set by the library's default scaling. LR, in its multinomial form, is the linear reference model of the baseline; its inverse regularization strength was tuned over 0.1, 1 and 10. KNN~\cite{cover1967nearest} was included because the baseline found it far weaker than the other models, a result that a reproduction should confirm or contradict; $k$ was tuned over 5, 15 and 31. Gaussian NB~\cite{domingos1997optimality} is the probabilistic reference model of the baseline, which reported it as competitive under balanced classes; its variance smoothing was tuned over $10^{-9}$, $10^{-6}$ and $10^{-3}$.
+
+One model family was added in Stage~3. Histogram gradient boosting (HGB) fits an additive ensemble of shallow trees by gradient descent on the multinomial log-loss~\cite{friedman2001greedy}, with inputs binned into histograms to make fitting fast on large tables~\cite{ke2017lightgbm}. It was included because boosted trees are the standard strong method for tabular data of this kind and because, unlike the six baseline models, it handles class imbalance through class weights inversely proportional to class frequency, which avoids creating synthetic flights. Its learning rate was tuned over 0.05 and 0.1, with at most 300 iterations and the library's internal early stopping.
+
+Two reference baselines give the scores a floor. The majority-class rule predicts the small-delay class for every flight. The departure-hour rule predicts, for each scheduled departure hour, the class whose share in that hour of the training window is highest relative to its overall share; it was included because the time of day is the best-known single correlate of delay, so any model that does not beat this one-input rule adds nothing useful. The decision log written beforehand named the modal class per hour, which would predict the small class in every hour and equal the majority rule; the relative-share form was implemented from the first run and recorded afterwards.
+
+\subsection{Splitting Protocols}\label{sec:splits}
+
+Two splitting protocols were used, and the choice between them was made before any experiment. The random protocol of Stage~1 and of the random rungs of Stage~4 follows the baseline: 37,500 flights were drawn at random from the pooled working sample and divided into 30,000 training and 7,500 test flights with a stratified 80/20 split, which reproduces the baseline's ratio and gives the same training size as the time-ordered protocol, and this was repeated with five seeds (2026 to 2030). Flights on the same day share weather, congestion and often aircraft, so a random split places strongly related flights on both sides, and it was used only to make the reproduction comparable.
+
+The time-ordered protocol of Stages 2 and 3 and of the time-ordered rungs of Stage~4 is a rolling-origin evaluation~\cite{tashman2000out}. Let $p_1 < p_2 < \dots < p_{20}$ be the 20 sampled months in calendar order. Split $s \in \{1,\dots,6\}$ uses test month $p_{14+s}$ and training window
+\begin{equation}
+W_s = \{p_{6+s}, \dots, p_{13+s}\}, \label{eq:window}
+\end{equation}
+the eight sampled months, two calendar years, before the test month. The six test months are July and October 2021 and January, April, July and October 2022. From each window, 30,000 training flights were drawn at random, and every model was tested on all 20,000 sampled flights of the test month, so the test sets are fixed and identical across models. Training data always precede test data, which matches the way a deployed classifier is used. The protocol definition is standard; the window length and the test months are our choice. A two-year window contains every sampled calendar month twice, so each model sees each season in two different years, and the last six sampled months were used as test months so that every test month lies after the 2020 collapse in traffic while every window still holds eight months.
+
+Hyperparameters were tuned inside the training part only, on a random subsample of 10,000 training flights to bound the run time, because a grid search multiplies the number of fits by the number of settings times the three inner folds; the subsample was part of the code from the first run but was added to the decision log only afterwards. In the random protocol the inner folds were three stratified folds. In the time-ordered protocol the inner folds were themselves time-ordered: each of the last three months of the window served once as validation month, with the earlier months of the window as training data. The best setting was then refitted on all training flights of the split.
+
+\subsection{Historical Delay Rates}\label{sec:history}
+
+Stage~3 added, for six keys, the share of medium and of large delays observed in the training window: origin airport, destination airport, carrier, route (origin and destination), origin airport by departure-hour bin, and carrier by flight number. These rates summarize what an airline or airport already knows before a flight departs. Rare keys were smoothed toward the window's overall class shares with the $m$-estimate form of the empirical-Bayes estimator of Micci-Barreca~\cite{micci2001preprocessing},
+\begin{equation}
+\hat{r}_{g,c} = \frac{n_{g,c} + m\,\pi_c}{n_g + m}, \label{eq:rate}
+\end{equation}
+where $n_g$ is the number of training-window flights with key value $g$, $n_{g,c}$ the number of those in class $c$, $\pi_c$ the share of class $c$ in the window and $m=50$ the smoothing weight in flights, so that a key seen fewer than about 50 times is pulled strongly toward the overall shares; the weight was set once and not tuned. A key value that never occurs in the window receives $\pi_c$. Computed naively, a training flight's own label would contribute to its own rate, which leaks the label into the inputs; training flights therefore received rates computed from the other seven months of the window, and test flights received rates from the whole window, which ends before the test month.
+
+\subsection{Evaluation Metrics}\label{sec:metrics}
+
+Let $\mathrm{TP}_c$, $\mathrm{FP}_c$ and $\mathrm{FN}_c$ be the true positives, false positives and false negatives of class $c$ in a one-versus-rest reading of the confusion matrix, $n$ the number of test flights and $n_c$ the number in class $c$. Accuracy is the share of flights assigned to their true class. The per-class F1 score is the harmonic mean of precision and recall~\cite{chicco2020advantages},
+\begin{equation}
+F1_c = \frac{2\,\mathrm{TP}_c}{2\,\mathrm{TP}_c + \mathrm{FP}_c + \mathrm{FN}_c}, \label{eq:f1}
+\end{equation}
+and the macro-averaged F1 score (macro-F1) and the weighted F1 score are~\cite{pedregosa2011scikit}
+\begin{equation}
+F1_{\mathrm{macro}} = \frac{1}{3}\sum_{c} F1_c, \qquad F1_{\mathrm{w}} = \sum_{c} \frac{n_c}{n} F1_c. \label{eq:macro}
+\end{equation}
+Macro-F1 was fixed as the primary metric because it gives the medium and large classes, the ones that matter operationally, the same weight as the small class; accuracy and the weighted F1 score are dominated by the majority class. MCC, defined for two classes by Matthews~\cite{matthews1975comparison} and recommended for imbalanced data by Chicco and Jurman~\cite{chicco2020advantages}, was computed in the multiclass generalization implemented in scikit-learn~\cite{pedregosa2011scikit},
+\begin{equation}
+\mathrm{MCC} = \frac{t\,n - \sum_c p_c\,t_c}{\sqrt{\left(n^2 - \sum_c p_c^2\right)\left(n^2 - \sum_c t_c^2\right)}}, \label{eq:mcc}
+\end{equation}
+where $t$ is the number of correctly classified flights, $t_c$ the number of flights truly in class $c$ and $p_c$ the number predicted as class $c$. ROC-AUC was computed for each class against the rest from the model's class scores and averaged over the three classes. Each binary area equals the probability that a randomly chosen flight of the class receives a higher score than a randomly chosen flight of the other classes~\cite{hand2001simple}; Hand and Till proposed a pairwise multiclass average instead, and we used the one-versus-rest average because it reports how well each delay class is ranked against all others. The baseline does not state whether its F1 score is weighted or macro-averaged, so both are reported in the reproduction.
+
+\subsection{Paired Comparison, Bootstrap Intervals and the Decision Rule}\label{sec:rule}
+
+Every comparison between two configurations was made on identical splits and test flights. For each split the difference in macro-F1 was computed, and the mean difference, its standard deviation and the number of splits on which the first configuration was better were reported. Because flights on the same day are dependent, the uncertainty of the pooled difference over all test flights was estimated with a day-level cluster bootstrap, a non-overlapping-block adaptation of the block bootstrap~\cite{kunsch1989jackknife}, in which the resampling unit is the test day; it ignores the dependence between neighboring days. In each of $B=2000$ resamples, $D$ test days were drawn with replacement from the $D$ days of the six test months, all flights of each drawn day were included, and the difference $\Delta^{*}_b$ in macro-F1 was recomputed; the 95\% interval is the 2.5th to 97.5th percentile of $\{\Delta^{*}_b\}$.
+
+The primary decision rule was fixed before any experiment of this study and is stated here as it was recorded. A Stage~3 configuration counts as better than the selected Stage~2 configuration only if two conditions both hold: its mean macro-F1 over the six splits exceeds that of the Stage~2 configuration by more than the standard deviation of the Stage~2 configuration's macro-F1 over the same splits, and the 95\% day-block bootstrap interval of the pooled paired difference excludes zero. A results table already existed in the repository of this study before the rule was written, so the rule is described as fixed in advance and not as pre-registered. Several Stage~3 configurations were compared with one reference, so the rule was applied to each configuration, and the configuration with the highest mean macro-F1 over the same six test months is reported as the primary one; this naming was added after the rule was recorded and does not change any verdict.
+
+\subsection{Feature Importance}\label{sec:importance}
+
+The importance of the inputs of the selected model was measured by permutation~\cite{breiman2001random,fisher2019all}. For split $s$ the model was fitted on 30,000 flights drawn from the first seven months of the training window and scored on all sampled flights of the eighth month, which the model had not seen and which precedes the test month, so the test month played no part. The importance of an input group $G$ is the drop in macro-F1 when the columns of $G$ are permuted together across validation flights,
+\begin{equation}
+I_G = F1_{\mathrm{macro}}(\mathbf{X}) - \frac{1}{R}\sum_{r=1}^{R} F1_{\mathrm{macro}}\big(\mathbf{X}^{(r)}_{\pi(G)}\big), \label{eq:perm}
+\end{equation}
+with $R=5$ permutations, and the reported value is the mean and standard deviation of $I_G$ over the six splits. Related inputs were permuted together, because permuting one of two strongly related inputs understates the importance of both: an airport code with its historical rates, the scheduled departure time with the departure-hour bin, month with day of year, and distance with scheduled elapsed time. Impurity-based importance was not used because it favors inputs with many distinct values, such as airport and flight-number codes.
+
+\subsection{Experimental Setup}\label{sec:setup}
+
+All experiments ran on one machine with a four-core Intel Pentium Silver N6000 processor at 1.10~GHz and 6.4~GB of memory, under Linux, with Python 3.11.2, scikit-learn 1.9.1, imbalanced-learn 0.14.2, pandas 3.1.1, NumPy 2.4.6 and SciPy 1.17.1. Four configurations were fitted in parallel, each intended to run on one core (Appendix~\ref{app:runtime} describes the oversubscription of Stage~1). The sampling seed was 2026 and split $s$ used seed $2026+s$. Each run recorded its configuration, tuned hyperparameters, fit time and test and training metrics, and every run can be repeated with one command (Section~\ref{sec:devops}).
+
+Two related departures from the plan were made, and they are reported here as such. A single SVC fit on 30,000 flights with ROS, about 74,000 rows after resampling, had not finished after six minutes in a timing probe, whereas NB took 0.1~s, DT 0.4~s, RF 12.2~s and LR 41.5~s on the same data. With 54 SVC fits (30 in Stage~1, 24 in Stage~2), the full size would have needed more than eight hours. SVC alone was therefore fitted on a random subsample of 10,000 of each split's training flights in Stage~1. In Stage~2 the same model became slower still: on the schedule-only inputs almost every training flight becomes a support vector, and a single resampled fit on 10,000 flights took about 38 minutes (2,267~s with SMOTE on the first split). The Stage~2 subsample was therefore reduced to 5,000 flights, the SVC runs already finished at 10,000 flights were discarded and rerun so that every split uses the same size, and the discarded values are kept with the result files. In both stages the SVC results likely understate what the model would reach with the full training size.

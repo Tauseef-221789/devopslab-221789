@@ -1,0 +1,319 @@
+{
+  "per_month": [
+    {
+      "period": "2018-01",
+      "rows_raw": 570138,
+      "cancelled": 17167,
+      "diverted": 1247,
+      "completed": 551724,
+      "class_share_full": [
+        0.8228,
+        0.0984,
+        0.0788
+      ],
+      "carriers": 18,
+      "airports": 334
+    },
+    {
+      "period": "2018-04",
+      "rows_raw": 596078,
+      "cancelled": 6251,
+      "diverted": 1224,
+      "completed": 588603,
+      "class_share_full": [
+        0.8236,
+        0.1013,
+        0.0751
+      ],
+      "carriers": 17,
+      "airports": 339
+    },
+    {
+      "period": "2018-07",
+      "rows_raw": 645317,
+      "cancelled": 11083,
+      "diverted": 2052,
+      "completed": 632182,
+      "class_share_full": [
+        0.7743,
+        0.1145,
+        0.1112
+      ],
+      "carriers": 17,
+      "airports": 349
+    },
+    {
+      "period": "2018-10",
+      "rows_raw": 616128,
+      "cancelled": 4485,
+      "diverted": 1282,
+      "completed": 610361,
+      "class_share_full": [
+        0.8334,
+        0.0995,
+        0.067
+      ],
+      "carriers": 17,
+      "airports": 345
+    },
+    {
+      "period": "2019-01",
+      "rows_raw": 583985,
+      "cancelled": 16726,
+      "diverted": 1296,
+      "completed": 565963,
+      "class_share_full": [
+        0.8141,
+        0.1035,
+        0.0824
+      ],
+      "carriers": 17,
+      "airports": 346
+    },
+    {
+      "period": "2019-04",
+      "rows_raw": 612023,
+      "cancelled": 14488,
+      "diverted": 1515,
+      "completed": 596020,
+      "class_share_full": [
+        0.8179,
+        0.0948,
+        0.0872
+      ],
+      "carriers": 17,
+      "airports": 350
+    },
+    {
+      "period": "2019-07",
+      "rows_raw": 659029,
+      "cancelled": 12928,
+      "diverted": 2320,
+      "completed": 643781,
+      "class_share_full": [
+        0.7893,
+        0.1033,
+        0.1074
+      ],
+      "carriers": 17,
+      "airports": 356
+    },
+    {
+      "period": "2019-10",
+      "rows_raw": 636014,
+      "cancelled": 5172,
+      "diverted": 1205,
+      "completed": 629637,
+      "class_share_full": [
+        0.8332,
+        0.0956,
+        0.0713
+      ],
+      "carriers": 17,
+      "airports": 353
+    },
+    {
+      "period": "2020-01",
+      "rows_raw": 607346,
+      "cancelled": 6928,
+      "diverted": 1150,
+      "completed": 599268,
+      "class_share_full": [
+        0.8627,
+        0.0804,
+        0.0569
+      ],
+      "carriers": 17,
+      "airports": 351
+    },
+    {
+      "period": "2020-04",
+      "rows_raw": 313382,
+      "cancelled": 130078,
+      "diverted": 298,
+      "completed": 183006,
+      "class_share_full": [
+        0.9506,
+        0.0297,
+        0.0197
+      ],
+      "carriers": 17,
+      "airports": 343
+    },
+    {
+      "period": "2020-07",
+      "rows_raw": 352888,
+      "cancelled": 2813,
+      "diverted": 819,
+      "completed": 349256,
+      "class_share_full": [
+        0.9144,
+        0.0506,
+        0.035
+      ],
+      "carriers": 17,
+      "airports": 354
+    },
+    {
+      "period": "2020-10",
+      "rows_raw": 352106,
+      "cancelled": 1860,
+      "diverted": 537,
+      "completed": 349709,
+      "class_share_full": [
+        0.9156,
+        0.0545,
+        0.0298
+      ],
+      "carriers": 16,
+      "airports": 354
+    },
+    {
+      "period": "2021-01",
+      "rows_raw": 361428,
+      "cancelled": 3647,
+      "diverted": 577,
+      "completed": 357204,
+      "class_share_full": [
+        0.9021,
+        0.0602,
+        0.0377
+      ],
+      "carriers": 17,
+      "airports": 357
+    },
+    {
+      "period": "2021-04",
+      "rows_raw": 450637,
+      "cancelled": 2493,
+      "diverted": 719,
+      "completed": 447425,
+      "class_share_full": [
+        0.8934,
+        0.0644,
+        0.0421
+      ],
+      "carriers": 17,
+      "airports": 359
+    },
+    {
+      "period": "2021-07",
+      "rows_raw": 583258,
+      "cancelled": 9142,
+      "diverted": 2235,
+      "completed": 571881,
+      "class_share_full": [
+        0.7497,
+        0.1296,
+        0.1206
+      ],
+      "carriers": 17,
+      "airports": 365
+    },
+    {
+      "period": "2021-10",
+      "rows_raw": 564788,
+      "cancelled": 11764,
+      "diverted": 1040,
+      "completed": 551984,
+      "class_share_full": [
+        0.8196,
+        0.1042,
+        0.0762
+      ],
+      "carriers": 17,
+      "airports": 365
+    },
+    {
+      "period": "2022-01",
+      "rows_raw": 537902,
+      "cancelled": 33256,
+      "diverted": 1117,
+      "completed": 503529,
+      "class_share_full": [
+        0.8073,
+        0.1022,
+        0.0905
+      ],
+      "carriers": 17,
+      "airports": 363
+    },
+    {
+      "period": "2022-04",
+      "rows_raw": 556502,
+      "cancelled": 13042,
+      "diverted": 1343,
+      "completed": 542117,
+      "class_share_full": [
+        0.7769,
+        0.1219,
+        0.1012
+      ],
+      "carriers": 17,
+      "airports": 361
+    },
+    {
+      "period": "2022-07",
+      "rows_raw": 594957,
+      "cancelled": 10546,
+      "diverted": 1862,
+      "completed": 582549,
+      "class_share_full": [
+        0.7629,
+        0.1243,
+        0.1128
+      ],
+      "carriers": 17,
+      "airports": 358
+    },
+    {
+      "period": "2022-10",
+      "rows_raw": 572287,
+      "cancelled": 4832,
+      "diverted": 963,
+      "completed": 566492,
+      "class_share_full": [
+        0.841,
+        0.0965,
+        0.0625
+      ],
+      "carriers": 17,
+      "airports": 359
+    }
+  ],
+  "per_month_sample": 20000,
+  "seed": 2026,
+  "rows_raw": 10766193,
+  "cancelled": 318701,
+  "diverted": 24801,
+  "completed": 10422691,
+  "sample_rows": 400000,
+  "sample_class_counts": [
+    334430,
+    36581,
+    28989
+  ],
+  "sample_class_share": [
+    0.8361,
+    0.0915,
+    0.0725
+  ],
+  "sample_carriers": 19,
+  "sample_airports": 380,
+  "sample_days": 615,
+  "sample_tails": 6745,
+  "checks": {
+    "late_flights": 65570,
+    "late_with_cause_minutes_share": 1.0,
+    "not_late_with_cause_minutes": 0,
+    "late_cause_sum_equals_arrdelay_share": 1.0,
+    "missing_values": {
+      "DepTime": 0,
+      "ArrTime": 0,
+      "DepDelay": 0,
+      "TaxiOut": 0,
+      "TaxiIn": 0,
+      "CRSElapsedTime": 0
+    }
+  }
+}

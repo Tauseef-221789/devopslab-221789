@@ -1,0 +1,135 @@
+\subsection{System Architecture, DevOps Pipeline \& Reproducibility}\label{sec:devops}
+
+This study also produced a working software system: a web application that serves a flight-delay results table and a delivery pipeline that builds, tests, publishes and deploys it, together with the offline scripts that regenerate every result of this paper. The served table predates this study and is not used as evidence in it (Section~\ref{sec:limitations}); the system is the base on which serving the study's own results, listed as future work, can be built. All facts in this subsection were taken from the project repository at the revision deployed on 2026-12-21 or measured by us on that date, and the deployment table of this subsection marks which facts were observed.
+
+\subsubsection{Architecture}
+Fig.~\ref{fig:arch} shows the three parts of the system. At run time, a browser requests an Angular single-page application from nginx, which also proxies requests under \code{/api} to a PHP 8.3 REST application programming interface (API) served by Apache on port 5000. The API reads the 36-row results table, a comma-separated values (CSV) file \code{dataset/flight_delay_results.csv}, and returns it with filters and summaries. In the delivery path, three GitHub Actions workflows build and test the code, publish two container images to the GitHub Container Registry (GHCR), and observe the rollout on an EC2 host that pulls the images. The offline research pipeline is separate from both: it turns the BTS files into JSON reports through Python scripts, and the reports feed the tables and figures of this paper; they do not yet feed the table that the API serves.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+% runtime row
+\node[blk, fill=white, minimum width=2.2cm, minimum height=0.9cm] (br) at (0.3,0) {\scriptsize Browser};
+\node[blk, fill=cEval, minimum width=3.3cm, minimum height=1.0cm] (fe) at (5.0,0) {\scriptsize Angular on nginx\\[-1pt]\scriptsize port 4200 local, 80 on EC2};
+\node[blk, fill=cEval, minimum width=3.3cm, minimum height=1.0cm] (be) at (9.9,0) {\scriptsize PHP 8.3 API on Apache\\[-1pt]\scriptsize port 5000 (internal on EC2)};
+\node[blk, fill=cTable, minimum width=2.6cm, minimum height=1.0cm] (csv) at (14.8,0) {\scriptsize Results CSV\\[-1pt]\scriptsize 36 rows};
+\begin{scope}[on background layer]
+\node[draw=cMuted, dashed, rounded corners=3pt, fit=(fe)(be)(csv), inner sep=7pt, inner ysep=9pt] (host) {};
+\end{scope}
+\node[lbl, anchor=north west] at ([xshift=2pt,yshift=-1pt]host.north west) {Local Compose stack or EC2 host (Docker Compose)};
+\draw[flow] (br) -- node[lbl, above] {HTTP} (fe);
+\draw[flow] (fe) -- node[lbl, above] {\code{/api} proxy} (be);
+\draw[flow] (be) -- node[lbl, above] {reads} (csv);
+% research row (top)
+\node[blk, fill=cData, minimum width=2.2cm, minimum height=0.9cm] (bts) at (0.3,3.0) {\scriptsize BTS monthly\\[-1pt]\scriptsize files};
+\node[blk, fill=cModel, minimum width=3.3cm, minimum height=0.9cm] (rs) at (4.0,3.0) {\scriptsize Research scripts\\[-1pt]\scriptsize (Python, seed 2026)};
+\node[blk, fill=cEval, minimum width=2.6cm, minimum height=0.9cm] (rep) at (8.0,3.0) {\scriptsize Reports\\[-1pt]\scriptsize \code{reports/*.json}};
+\node[blk, fill=white, minimum width=2.3cm, minimum height=0.9cm] (pap) at (11.5,3.0) {\scriptsize Paper\\[-1pt]\scriptsize tables, figures};
+\draw[flow] (bts) -- (rs);
+\draw[flow] (rs) -- (rep);
+\draw[flow] (rep) -- (pap);
+\draw[flow, dashed, draw=cMuted] (rep.south) -- ++(0,-0.9) -| node[lbl, above, pos=0.25] {future work: serve these results} (csv.north);
+% CI/CD
+\node[blk, fill=white, minimum width=2.2cm, minimum height=0.9cm] (push) at (0.3,-3.6) {\scriptsize \code{git push}};
+\node[blk, fill=cData, minimum width=3.6cm, minimum height=0.9cm] (bci) at (4.2,-2.7) {\scriptsize backend-ci\\[-1pt]\scriptsize PHPUnit, PHP 8.2/8.3/8.4};
+\node[blk, fill=cData, minimum width=3.6cm, minimum height=0.9cm] (fci) at (4.2,-3.8) {\scriptsize frontend-ci\\[-1pt]\scriptsize ESLint, build, Node 20/22};
+\node[blk, fill=cModel, minimum width=3.0cm, minimum height=0.9cm] (e2e) at (4.2,-5.1) {\scriptsize integration-e2e: \code{e2e}\\[-1pt]\scriptsize Compose + 15 Playwright tests};
+\node[blk, fill=cModel, minimum width=2.4cm, minimum height=0.9cm] (pub) at (8.6,-5.1) {\scriptsize \code{publish} (main only)\\[-1pt]\scriptsize images with tags};
+\node[blk, fill=cModel, minimum width=2.8cm, minimum height=0.9cm] (dep) at (12.6,-5.1) {\scriptsize \code{deploy} (main only)\\[-1pt]\scriptsize poll health, smoke test};
+\node[blk, fill=cTable, minimum width=2.8cm, minimum height=0.9cm] (ghcr) at (8.6,-2.7) {\scriptsize GHCR\\[-1pt]\scriptsize backend, frontend images};
+\draw[flow] (push.east) -- ++(0.7,0) |- (bci.west);
+\draw[flow] (push.east) -- ++(0.7,0) |- (fci.west);
+\draw[flow] (push.east) -- ++(0.7,0) |- (e2e.west);
+\draw[flow] (e2e) -- node[lbl, above] {\code{needs}} (pub);
+\draw[flow] (pub) -- node[lbl, above] {\code{needs}} (dep);
+\draw[flow] (pub) -- node[lbl, right] {push} (ghcr);
+\draw[flow] (ghcr.north) -- node[lbl, right] {timer pull, 5 min} (ghcr.north |- host.south);
+\draw[flow, dashed] (dep.north) -- node[lbl, right] {\code{/api/health}} (dep.north |- host.south);
+\end{tikzpicture}
+\caption{Architecture of the deployed system. Top row: the offline research pipeline, whose reports produce the tables and figures of the paper; the dashed arrow is future work (the API currently serves a table that predates this study). Middle: the runtime path from the browser to the results CSV. Bottom: the three GitHub Actions workflows; the \texttt{publish} and \texttt{deploy} jobs of \texttt{integration-e2e} run only on a push to \texttt{main}.}
+\label{fig:arch}
+\end{figure*}
+
+\subsubsection{Containers and Compose}
+Both services are built from multi-stage Dockerfiles (Table~\ref{tab:containers}). The backend image uses Composer in a build stage and \code{php:8.3-apache} at run time; the frontend image builds the Angular application on Node 22 and serves it from nginx 1.27. Locally, a Compose file starts both services on an explicit bridge network, and the frontend waits for the backend healthcheck (\code{service_healthy}) before it starts. The backend runs with a read-only root file system, all Linux capabilities dropped except \code{SETUID} and \code{SETGID}, and \code{no-new-privileges}. Neither Dockerfile sets a \code{USER} directive, so the Apache and nginx master processes run as root and the workers run as \code{www-data} and \code{nginx}; we did not verify the nginx runtime user inside a running container. Image sizes in Table~\ref{tab:containers} are compressed download sizes of the \code{latest} \code{linux/amd64} manifests, which we read anonymously from the registry on 2026-12-21. The repository also records local unpacked sizes of 747 MB (backend) and 75.6 MB (frontend); this is a different measure from the compressed sizes in MiB of Table~\ref{tab:containers}, and we did not re-measure it. The \code{.env.example} file lists variable names only, and we found no hard-coded secrets.
+
+\begin{table*}[!t]
+\caption{Container services. Sizes are compressed registry download sizes measured on 2026-12-21}
+\label{tab:containers}
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l Y l l r Y@{}}
+\toprule
+Service & Base images (build, run) & Port (local, EC2) & Image tags & Size (MiB) & Healthcheck \\
+\midrule
+Backend & \code{composer:2}, \code{php:8.3-apache} & 5000, internal only & \code{1.0.0}, \code{1.0}, \code{latest}, \code{sha-}$\langle$short$\rangle$ & 177.3 & \code{GET /api/health}; interval 10 s local, 15 s EC2 \\
+Frontend & \code{node:22-alpine}, \code{nginx:1.27-alpine} & 4200, 80 & same four tags & 20.7 & \code{wget} on \code{/}; interval 10 s local, 15 s EC2 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsubsection{Separate Component Pipelines}
+The backend and the frontend each have their own workflow, each restricted by path filters, so a change to one component does not trigger the other. \code{backend-ci} runs on pushes to \code{main} and \code{feature/**} and on pull requests to \code{main}, filtered to \code{backend/**}, \code{dataset/**}, and its own file. It validates \code{composer.json}, lints every PHP file, and runs PHPUnit on PHP 8.2, 8.3, and 8.4, each job taking about 14 to 15 s; the log reports 21 executed tests (19 methods, one with a three-case data provider) and 673 assertions, and a JUnit report is uploaded as an artifact. \code{frontend-ci} is filtered to \code{frontend/**} and its own file. It runs \code{ng lint} (ESLint with angular-eslint) and a production build on Node 20 and 22, took 84 s and 81 s respectively, and uploads the build output from the Node 22 job. Isolation is visible in the run history by commit: a commit that touched only \code{frontend/**} started only the frontend workflow, and a commit that changed only the README and a documentation file started only the integration workflow. Because no run has failed, isolation follows from the design (two separate workflow files with no dependency between them), not from an observed failure. The pipelines contain no PHPStan or other static analysis, no frontend unit tests (the repository has no \code{*.spec.ts} file), no dependency audit, and no coverage report. The \code{pull_request} triggers have never fired, because the repository has no pull requests; branches were merged locally with \code{--no-ff}.
+
+\subsubsection{Combined End-to-End Gate}
+The third workflow, \code{integration-e2e}, has no path filter. Its \code{e2e} job builds both images, starts the Compose stack with \code{docker compose up --build -d --wait}, and runs 15 Playwright tests (14 test calls, one of them inside a loop over two settings) against the real API and the real interface in Chromium; the log of the last successful run reports 15 passed in 5.2 s, and the report is uploaded as an artifact. The \code{publish} job has \code{needs: e2e} and runs only on a push to \code{main}; it tags the images with the version from a \code{VERSION} file and the short commit hash. The \code{deploy} job has \code{needs: publish}, so the chain \code{e2e}, \code{publish}, \code{deploy} cannot skip a stage and never runs on a pull request or a feature branch. The latest successful runs on \code{main} are run 50268759771 (\code{backend-ci}), run 50268759544 (\code{frontend-ci}), and run 50272088839 (\code{integration-e2e}, all three jobs successful).
+
+\subsubsection{Cloud Deployment}
+The production Compose file publishes only the frontend on port 80; the backend is reachable only through the nginx proxy (Table~\ref{tab:ec2}). The instance does not receive a push from the pipeline. A systemd timer on the host pulls the \code{latest} images and runs \code{docker compose up -d --wait} every five minutes, so the pipeline holds neither an SSH key nor cloud credentials. The \code{deploy} job therefore observes the rollout: it polls \code{/api/health} until the reported version equals the version just published, then checks the home page, the runtime configuration, the summary and the pre-departure filter of the served table, and that a malformed prediction request returns HTTP 400. Its duration is dominated by the timer interval. We observed the job durations (174 s and 112 s) through the GitHub API and measured the API response times ourselves; the location caveat for these times is given with Table~\ref{tab:ec2}. We took the instance type, operating system, storage, and security-group rules from the repository's deployment records and did not inspect the AWS console; the live responses confirm only that a host answers on the address and runs the expected build. The deployment uses HTTP without TLS.
+
+\begin{table}[!t]
+\caption{EC2 deployment. R: taken from the repository's records. O: observed by us}
+\label{tab:ec2}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l Y c@{}}
+\toprule
+Item & Value & Src. \\
+\midrule
+Instance type & \code{t3.micro} & R \\
+Operating system & Ubuntu 24.04 LTS & R \\
+Region & \code{ap-southeast-2} (Sydney) & R \\
+Storage & 12 GiB gp3; IMDSv2 required & R \\
+Open ports & 80/tcp from \code{0.0.0.0/0}; no 22, no 5000 & R \\
+Elastic IP & associated with the instance & R \\
+Deployment & host timer pulls \code{latest}, every 5 min & R \\
+Deploy job & 174 s (run 50272088839); 112 s (run 50270432727) & O \\
+Live build & \code{1.0.0+d514f74}, PHP 8.3.38 & O \\
+\code{/api/health} & median 399.0 ms, range 377.4--429.4 ms & O \\
+\code{/api/summary} & median 409.5 ms, range 379.1--590.5 ms & O \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\raggedright\scriptsize Timings: 20 sequential requests each on 2026-12-21, a new connection per request, from a client outside Australia, so they mostly reflect the network round trip to the Sydney region and not server processing time.
+\end{table}
+
+\subsubsection{Configuration Management}
+The repository's history contains an Ansible playbook for the EC2 host, with a workflow that checked syntax, ran the playbook twice, and required the second run to change nothing. It was added on 2026-12-18 and removed in a later commit because it relied on Python modules that the PHP image does not contain. No configuration-management step runs in the current pipelines; host setup is a user-data script plus the pull timer. Five earlier runs of the Ansible workflow succeeded, but we did not read their logs.
+
+\subsubsection{Reproducing the Results}
+The experiments are offline Python scripts and are independent of the web application. From the repository root, \code{bash scripts/download_bts.sh data/raw} downloads the 20 monthly BTS files (January, April, July, and October of 2018--2022), which occupied 541,516,788 bytes in our working copy; the data are downloaded and are not committed. Then \code{python research/prepare_data.py} builds the working sample of 400,000 flights, and \code{python research/run_stages.py stage1} through \code{stage4} run the four experimental stages. Each run is checkpointed, so rerunning a stage skips finished jobs. Next, \code{python research/analyze.py all} aggregates the runs into the result files, and \code{python research/extra_analyses.py learning MODEL SAMPLER KIND} and the same script with \code{importance} produce the learning curve and the permutation importance. Finally, \code{python paper/make_figures.py} draws the figures and \code{cd paper; latexmk -pdf main.tex} builds this paper. All stochastic components are seeded from 2026 (Section~\ref{sec:setup}). The \code{research/} and \code{scripts/} directories are versioned with the application, but none of the three pipelines runs the experiments, because a full run takes several hours on the hardware described in Section~\ref{sec:setup}.
+
+\subsubsection{What the Automation Shows and Does Not Show}
+A successful pipeline run shows that the code builds, that the unit and end-to-end tests pass, that the images start and report healthy, and that the deployed host serves the results table. It does not validate model accuracy: the tests check the API and the interface against the stored table, not the experiments behind it. The deployed API serves that table only, and its staged-prediction endpoint answers HTTP 503 because no trained model is deployed. Serving trained models, adding static analysis and frontend unit tests, and restoring a configuration-management step are the next steps. Table~\ref{tab:tools} lists the tools and their contributions.
+
+\begin{table}[!t]
+\caption{Tools and their contributions in this study}
+\label{tab:tools}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l Y@{}}
+\toprule
+Tool & Contribution \\
+\midrule
+Git and GitHub & Feature branches merged into \code{main}; hosting of the three workflows \\
+GitHub Actions & Path-filtered component CI, combined gate, publish and deploy jobs \\
+Docker and Compose & Multi-stage images; local stack with healthchecks \\
+GHCR & Image registry with semantic-version and commit tags \\
+Playwright & 15 end-to-end tests of the API and the interface \\
+PHPUnit & 21 executed backend tests on three PHP versions \\
+ESLint & Frontend lint step (\code{ng lint}) \\
+AWS EC2 & Host for the pull-based deployment \\
+Python, scikit-learn, imbalanced-learn & Experiments \cite{pedregosa2011scikit,lemaitre2017imbalanced} \\
+\bottomrule
+\end{tabularx}
+\end{table}

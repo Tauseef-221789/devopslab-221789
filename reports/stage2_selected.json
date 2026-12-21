@@ -1,0 +1,7 @@
+{
+  "model": "RF",
+  "sampler": "SMOTE",
+  "f1_macro_mean": 0.3490217380209428,
+  "f1_macro_sd": 0.022980530412401386,
+  "rule": "highest mean macro-F1 over the six rolling-origin splits"
+}

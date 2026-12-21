@@ -7,7 +7,7 @@ the PHP API reads it, the Docker image bakes it in, and the CI pipelines validat
 | Property | Value |
 | --- | --- |
 | Rows | 36 experiments (18 `paper_style`, 18 `pre_departure`) |
-| Models | Random Forest, Gradient Boosting, SVC, Logistic Regression, Naive Bayes, KNN |
+| Models | Random Forest, Decision Tree, SVC, Logistic Regression, Naive Bayes, KNN |
 | Samplers | RandomOverSampler, SMOTE, ADASYN |
 | Training rows per run | 30 000 |
 

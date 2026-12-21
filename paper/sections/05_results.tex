@@ -1,0 +1,139 @@
+% ======================================================================
+\section{Results}\label{sec:results}
+
+The results are reported stage by stage, in the order of Fig.~\ref{fig:stages}. Every number in this section is read from the result files written by the scripts of Section~\ref{sec:devops}; means and standard deviations are taken over the five random splits of Stage~1 or the six time-ordered splits of Stages~2 and~3.
+
+\subsection{Stage 1: Reproduction of the Baseline}\label{sec:res-repro}
+
+\begin{table*}[!t]
+\caption{Stage 1: reproduction of the baseline study under its own protocol (random stratified 80/20 split, mean over five seeds)}\label{tab:repro}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}ll cccc ccc ccccc@{}}
+\toprule
+ & & \multicolumn{4}{c}{Baseline study, reported\textsuperscript{a}} & \multicolumn{3}{c}{This study, L0: inputs as listed} & \multicolumn{5}{c}{This study, L1: without arrival delay} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}\cmidrule(l){10-14}
+Model & Sampler & Acc. & F1 & MCC & AUC & Acc. & F1\textsubscript{w} & MCC & Acc. & F1\textsubscript{w} & F1\textsubscript{m} & MCC & AUC \\
+\midrule
+\tabinput{tables/tab_reproduction.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize \textsuperscript{a}Tables 3--8 of the baseline study~\cite{albassam2025flight}; the baseline does not state whether its F1 score is weighted or macro-averaged. Acc.: accuracy; F1\textsubscript{w}, F1\textsubscript{m}: weighted and macro-averaged F1; AUC: one-versus-rest macro ROC-AUC. Standard deviations over the five seeds are at most \input{tables/tab_reproduction_maxsd}\unskip{} for every cell of this study and are given in the result files.}
+\end{table*}
+
+Table~\ref{tab:repro} compares the scores reported by the baseline study with the scores obtained by its design on the BTS sample. With the inputs exactly as listed (L0), the DT and the RF classified every test flight correctly under all three resampling methods, with accuracy, weighted F1 and MCC of 1.000 on all five seeds. LR, NB and the SVC reached accuracies between 0.978 and 0.990. These scores are far above the 0.85 to 0.90 that the baseline reported for the same five models, and the gap is not a matter of tuning: a tree needs two splits on the arrival delay, at 15 and 45 minutes, to reproduce the label exactly, and it found them in every run.
+
+Removing only the arrival delay (L1) barely changed the picture. The RF still reached accuracy 0.995 to 0.996 and macro-F1 0.979 to 0.982, the DT 0.993 to 0.994, LR 0.980 to 0.981, NB 0.977 to 0.986 and the SVC 0.974 to 0.976. The reason is the five delay-cause minutes, which remain in L1 and which, as Section~\ref{sec:features} showed, add up exactly to the arrival delay of every delayed flight; the models recovered the arrival delay from its parts. Even for the medium class, which lies between two thresholds, the tree models recalled 0.96 to 0.98 of its flights. Under the baseline's protocol, therefore, the listed inputs yield scores well above those the baseline reported, both with and without the arrival delay, and the reported accuracy of 0.90 cannot be the result of this input list as implemented here. The leakage ladder in Section~\ref{sec:res-ladder} shows which smaller input set does yield scores near 0.90.
+
+One feature of the baseline's results was reproduced qualitatively (its rank and its best resampling method). KNN was by far the weakest model in the baseline study (accuracy 0.50 to 0.54), and it was by far the weakest model here (0.607 to 0.667 with L0 and 0.598 to 0.659 with L1), with macro-F1 near 0.41 and MCC near 0.15 while every other model exceeded 0.90. A post hoc check, added after these results were seen, located the cause in the scaling. Under MinMax scaling a few extreme delays stretch the range of each delay input: the departure delay in the sample runs from $-72$ to 2,688 minutes, so 95\% of flights fall within the lowest 5\% of its scaled range, and the distance between two flights is dominated by the schedule inputs. With the same L1 inputs, $k=15$ and random oversampling, replacing the MinMax scaling by a quantile (rank) transformation raised the accuracy of KNN from 0.493 to 0.933 and its MCC from 0.130 to 0.767 on the five Stage~1 splits, whereas removing the four identifier codes (flight number, flight date, origin and destination) raised its accuracy only to 0.616. The weakness of KNN in the baseline study is therefore most likely a consequence of MinMax scaling of heavy-tailed delay inputs rather than of the method.
+
+The resampling method made little difference under this protocol. For the DT, the RF, LR and the SVC, the three methods gave accuracies within 0.01 of each other, which is smaller than the differences the baseline reported between methods (up to 0.05 for the DT). KNN was most accurate with ROS (0.667 against 0.607 to 0.616 on L0), the same ordering the baseline reported for it. NB benefited from the synthetic methods (macro-F1 0.940 and 0.944 with SMOTE and ADASYN against 0.905 with ROS on L1), which is consistent with its reliance on per-class means and variances that duplicated rows do not change.
+
+\subsection{Stage 2: Model Comparison With Pre-Departure Inputs}\label{sec:res-compare}
+
+\begin{table*}[!t]
+\caption{Stage 2: all models and reference baselines on the six time-ordered splits with pre-departure inputs (macro-F1 mean\,$\pm$\,standard deviation over the splits)}\label{tab:compare}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l cccc cccc c@{}}
+\toprule
+ & \multicolumn{4}{c}{Macro-F1 by resampling method} & \multicolumn{4}{c}{Best resampling method of each model\textsuperscript{a}} & \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Model & none & ROS & SMOTE & ADASYN & Acc. & MCC & AUC & Train F1\textsubscript{m} & $\Delta$ (won)\textsuperscript{b} \\
+\midrule
+\tabinput{tables/tab_comparison.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize \textsuperscript{a}The bold macro-F1 marks the best resampling method of each model; accuracy, MCC, ROC-AUC and the macro-F1 on the training flights refer to that configuration. \textsuperscript{b}Mean paired difference in macro-F1 between the selected configuration (RF with SMOTE) and the best configuration of each other model, with the number of the six splits on which the selected configuration was better. The SVC was fitted on 5,000 training flights (Section~\ref{sec:setup}).}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_model_comparison.pdf}
+\caption{Macro-F1 of the best configuration of each model and of the two reference baselines on each of the six time-ordered test months (Stage 2, pre-departure inputs). Dots are test months; the bar is the mean. The gradient boosting row is the Stage 3 configuration with historical delay rates, shown for comparison.}
+\label{fig:compare}
+\end{figure}
+
+Table~\ref{tab:compare} and Fig.~\ref{fig:compare} show the six models under the protocol that matches the use of a delay classifier: schedule information only, training months before test months. Every score fell sharply from Stage~1. The best configuration, RF with SMOTE, reached macro-F1 0.349\,$\pm$\,0.023 over the six test months, accuracy 0.718, MCC 0.055 and ROC-AUC 0.570, against macro-F1 above 0.97 for the same model family with the baseline's inputs. All six models lay between 0.328 and 0.349 with their best resampling method, and the area under the curve of every configuration was between 0.51 and 0.60, where 0.50 is the value of a random ranking.
+
+The two reference baselines put these numbers in proportion. Predicting the small class for every flight gave accuracy 0.794, higher than any resampled model, and macro-F1 0.295. The departure-hour rule, which uses a single input, gave macro-F1 0.326, MCC 0.093 and ROC-AUC 0.600. The selected RF was better than the majority rule on all six splits (mean paired gain over the splits 0.054; pooled gain over all test flights 0.066, day-block interval [0.061, 0.071]) and better than the departure-hour rule on all six splits (mean paired gain 0.023; pooled gain 0.033, interval [0.026, 0.040]). It is therefore better than both floors, but by a margin of two to five hundredths of macro-F1, and the one-input rule exceeded the selected RF on MCC (0.093 against 0.055) and ROC-AUC (0.600 against 0.570) and came within 0.005 of the best configuration on each metric (0.094 and 0.604).
+
+The selected model's lead over the other models is not separable from the variation between test months. Its mean paired gain over the DT with SMOTE was 0.003, smaller than the standard deviation of its own macro-F1 over the splits (0.023), and it was better on four of the six splits; its gains over the other four models were between 0.010 and 0.021, also smaller than or close to that standard deviation, with four or five splits won. The day-block intervals of the pooled differences exclude zero for every pair (from [0.004, 0.014] against the DT to [0.021, 0.038] against LR), because 120,000 test flights make even a small pooled difference precise, but the per-split differences change sign on one or two of the six test months for every pair. The RF was selected by the rule fixed in advance, the highest mean macro-F1, and the evidence supports a weaker statement than ``the RF is the best model'': the tree-based models with synthetic oversampling were consistently near the top, and the linear and probabilistic models were slightly lower and more variable between months.
+
+Three observations are consistent with this ordering. The first is resampling. Without resampling the RF, the SVC and LR predicted almost only the small class and scored almost exactly the majority rule's 0.295, because nothing in the schedule moves a flight's estimated probability of a medium or large delay above that of a small one. For RF, SVC, LR, KNN and NB, resampling was needed to predict the minority classes at all, whereas the DT without resampling recalled 0.095 of the medium and 0.073 of the large delays; resampling lowered accuracy from 0.794 to between 0.45 and 0.77 in exchange. The second is the use of high-cardinality codes. The tree models can split on airport, carrier and flight-number codes and on their combinations with the time of day, whereas LR and NB treat the integer codes as ordered numbers and cannot use them; their training macro-F1 (0.304 to 0.308) was no higher than their test score, a sign of underfitting, not of overfitting. The third is overfitting in the trees. The selected RF reached macro-F1 0.805 on its training flights against 0.349 on the test months, and the DT without resampling (unlimited depth on five of six splits) reached 0.958 against 0.341; most of what the trees learned from the schedule did not transfer to later months, and the small advantage they kept came from the few patterns that did.
+
+The error pattern of the selected model shows where the difficulty lies. Pooled over the six test months, it recalled 0.878 of the small-delay flights, 0.073 of the medium-delay flights and 0.135 of the large-delay flights; of the 11,220 flights with a large delay, 1,514 were predicted as large and 8,747 as small. Per test month its macro-F1 ranged from 0.312 (April 2022) to 0.376 (July 2022), and among the ten largest carriers from 0.321 to 0.383. Airports grouped by traffic showed no gradient (0.350 to 0.365). The medium class is the hardest, because it lies between two thresholds on a quantity that the schedule cannot locate.
+
+\subsection{Stage 3: Improvement With Historical Delay Rates and Gradient Boosting}\label{sec:res-improve}
+
+\begin{table*}[!t]
+\caption{Stage 3: improvement experiment against the selected Stage 2 configuration on identical splits, with the decision rule fixed in advance}\label{tab:improve}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llc ccc c cc l@{}}
+\toprule
+ & & & \multicolumn{3}{c}{Paired difference per split} & Pooled difference & \multicolumn{2}{c}{Rule criteria\textsuperscript{b}} & \\
+\cmidrule(lr){4-6}\cmidrule(lr){8-9}
+Configuration & Inputs & Macro-F1 & Mean & SD & Won & [95\% interval]\textsuperscript{a} & (a) & (b) & Verdict \\
+\midrule
+\tabinput{tables/tab_improvement.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize Reference: the selected Stage 2 configuration, \input{tables/tab_improvement_ref}\unskip{} over the same six splits. Differences are configuration minus reference in macro-F1. \textsuperscript{a}Difference over all 120,000 test flights with the day-block bootstrap interval (2,000 resamples of 185 test days). \textsuperscript{b}(a) mean per-split gain larger than the reference's standard deviation over the splits (0.023); (b) interval excludes zero. A configuration counts as better only if both hold and the gain is positive.}
+\end{table*}
+
+Table~\ref{tab:improve} reports the improvement experiment. The decision rule was applied to every configuration, and the primary configuration is the one with the highest mean over the same six test months: histogram gradient boosting with class weights on the schedule inputs and the historical delay rates. It reached macro-F1 0.366\,$\pm$\,0.021, against 0.349\,$\pm$\,0.023 for the selected Stage~2 configuration, a mean paired gain of 0.017 that was positive on four of the six splits. Because 0.366 is the best of four test-set means, it is an optimistic estimate of this configuration's score. The pooled gain over all test flights was 0.010 with a day-block interval of [0.004, 0.017], so criterion (b) of the decision rule was met, but the mean gain was smaller than the reference's standard deviation over the splits (0.023), so criterion (a) was not. Under the rule fixed in advance, the addition therefore does not count as an improvement. The RF with SMOTE, given the same rates, gained on all six splits, but by only 0.004 to 0.013, a mean of 0.007; it is the most consistent change in the experiment and also too small to pass criterion (a). Gradient boosting on the schedule inputs alone was level with the reference (mean gain 0.004, three splits won, interval [$-$0.003, 0.012]), which indicates no detectable gain from the model family alone; the small change of the primary configuration was associated with the rates.
+
+Although the macro-F1 moved little, the primary configuration changed how errors were distributed. Pooled over the six test months it recalled 0.284 of the medium-delay flights and 0.250 of the large-delay flights, about 3.9 and 1.9 times the 0.073 and 0.135 of the reference, at the cost of recalling only 0.658 of the small-delay flights against 0.878; its MCC (0.097) was the highest of any configuration in Stages 2 and 3 and its ROC-AUC (0.592) was close to the highest (0.604, NB without resampling), but both remained close to those of the one-input departure-hour rule (0.093 and 0.600). A classifier that flags one in four large delays while raising about 32,600 false alarms among 95,260 small-delay flights is a different operational tool from one that flags one in seven with about 11,700 false alarms, and the choice between them is a matter of cost, not of macro-F1.
+
+The fourth configuration shows a failure mode that the rule caught. ROS with the historical rates drove the RF back to the majority class (macro-F1 0.299, recall of the medium and large classes below 0.01) and lost on all six splits. Its training macro-F1 was 0.971, yet it predicted the small class for almost every new flight (small-class recall 0.997), which is consistent with memorizing the duplicated flights, given duplicated minority rows and 12 precise rate inputs. The same configuration without the rates was already close to this collapse in Stage~2 (macro-F1 0.321, recall 0.022 of the medium and 0.045 of the large delays). SMOTE, which interpolates new minority flights instead of copying them, did not show this collapse with the same inputs.
+
+\subsection{Stage 4: Leakage Ladder and Input Importance}\label{sec:res-ladder}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_ladder.pdf}
+\caption{Leakage ladder (Stage 4): accuracy and macro-F1 of the baseline study's best configuration, RF with ROS, as input groups are removed (L0 to L4), under the random 80/20 split of the baseline study (five seeds) and the time-ordered split (six splits). Error bars show one standard deviation over the splits. The dashed line is the accuracy the baseline study reported for this configuration. A minus sign in a label means ``without''.}
+\label{fig:ladder}
+\end{figure*}
+
+The leakage ladder in Fig.~\ref{fig:ladder} (values in Appendix~\ref{app:ladder}) locates the information behind the baseline study's scores. With the inputs as listed (L0) the RF was perfect under both splits, and removing the arrival delay (L1) left it almost perfect (accuracy 0.996 random, 0.993 time-ordered), as in Stage~1. Removing the five delay-cause minutes as well (L2) was the first step that mattered: accuracy fell to 0.921 under the random split and 0.910 under the time-ordered split, macro-F1 to 0.834 and 0.831, and MCC to 0.746 and 0.750. These values are within about 0.02 of the accuracy 0.90 and MCC 0.74 that the baseline study reported for the same configuration. Rung L2 still contains the departure delay, the actual departure and arrival times and the taxi times, so the scores the baseline study reported are consistent with a model that knows how late the flight left and when it landed, and not with one that predicts before departure. This is an inference from matching numbers, not a reconstruction of the baseline's code, which is not available.
+
+Removing the in-flight observations (L3) left the schedule, the flight date and the previous-leg arrival delay, and macro-F1 fell to 0.542 under the random split and 0.503 under the time-ordered split. The previous-leg delay therefore still carried substantial information: an aircraft that arrived late from its previous flight tends to leave late again, which is the mechanism of delay propagation that several studies in Table~\ref{tab:lit} modeled. It is available shortly before departure, once the inbound aircraft has landed, but not at a planning horizon of a day or more. Removing it and the date (L4) left the schedule alone, and macro-F1 fell to 0.363 under the random split and 0.321 under the time-ordered split, close to the 0.295 of the majority rule.
+
+The split mattered less than the inputs but in a consistent direction. At every rung from L1 down the time-ordered split gave lower macro-F1 than the random split, by 0.003 (L2) to 0.042 (L4), and the gap mostly grew as the inputs became weaker: with strong post-departure inputs the model hardly needs to generalize across days, whereas with schedule inputs alone the random split lets it learn the delay pattern of days that also appear in the test part. Of the total drop of 0.679 in macro-F1, from 1.000 with the baseline's design to 0.321 with the pre-departure design, along this order of removal 0.637 comes from removing inputs (measured under the random split) and 0.042 from changing the split (measured with schedule inputs).
+
+\begin{table}[!t]
+\caption{Input importance of the final model (RF with SMOTE, pre-departure inputs): drop in macro-F1 when an input group is permuted (mean\,$\pm$\,standard deviation over six splits)}\label{tab:importance}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}rlYr@{}}
+\toprule
+Rank & Input group & Inputs & Drop in macro-F1 \\
+\midrule
+\tabinput{tables/tab_importance.tex}
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize The model has 12 inputs, which form nine groups when related inputs are permuted together, so the table lists all nine groups instead of ten. Each model was fitted on the first seven months of a training window and scored on the eighth.}
+\end{table}
+
+Because no Stage~3 configuration met the decision rule, the final model of the study is the selected Stage~2 configuration, and its input importance is given in Table~\ref{tab:importance} and Fig.~\ref{fig:importance}. One input group mattered: permuting the scheduled departure time and its four-hour bin lowered macro-F1 by 0.0167 on average, and the drop was positive on all six validation months (0.0004 to 0.0404). Every other group changed macro-F1 by less than 0.0025; for all but one of them the standard deviation over the splits was larger than the mean, and the exception, distance with scheduled elapsed time (0.0022\,$\pm$\,0.0018), is too small to matter in practice; the airport, carrier and flight-number codes contributed nothing that carried over to a later month. This matches the finding that a rule based on the departure hour alone came close to the models on MCC and ROC-AUC: what the schedule says about delays is mostly the time of day, which is consistent with delays accumulating over an aircraft's rotations during the day. It also explains the overfitting of Stage~2, because the codes allow a tree to memorize routes and flights whose delay history does not repeat.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_importance.pdf}
+\caption{Input importance of the final model (RF with SMOTE, pre-departure inputs): drop in macro-F1 when each input group is permuted, mean and standard deviation over six splits. Only the scheduled departure time is clearly above zero.}
+\label{fig:importance}
+\end{figure}

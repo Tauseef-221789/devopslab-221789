@@ -1,0 +1,189 @@
+{
+  "model": "RF",
+  "sampler": "SMOTE",
+  "features": "pre",
+  "method": "grouped permutation importance, drop in macro-F1, 5 repeats, fitted on the first seven months of each training window and scored on the eighth",
+  "ranking": [
+    {
+      "group": "Scheduled departure time",
+      "members": [
+        "CRSDepTime",
+        "DepHourBin"
+      ],
+      "mean_drop": 0.016703318934450474,
+      "sd_drop": 0.014278194286431267
+    },
+    {
+      "group": "Scheduled arrival time",
+      "members": [
+        "CRSArrTime"
+      ],
+      "mean_drop": 0.002256988163571196,
+      "sd_drop": 0.0048870753440845155
+    },
+    {
+      "group": "Distance and scheduled block time",
+      "members": [
+        "Distance",
+        "CRSElapsedTime"
+      ],
+      "mean_drop": 0.002163244901739758,
+      "sd_drop": 0.0018493168046010337
+    },
+    {
+      "group": "Destination airport",
+      "members": [
+        "Dest",
+        "hr_Dest_1",
+        "hr_Dest_2"
+      ],
+      "mean_drop": 0.0013449051779825655,
+      "sd_drop": 0.0016749061422792618
+    },
+    {
+      "group": "Carrier",
+      "members": [
+        "Reporting_Airline",
+        "hr_Carrier_1",
+        "hr_Carrier_2"
+      ],
+      "mean_drop": 0.0008027364340546938,
+      "sd_drop": 0.004897550054087581
+    },
+    {
+      "group": "Day of week",
+      "members": [
+        "DayOfWeek"
+      ],
+      "mean_drop": 0.0007627707873931596,
+      "sd_drop": 0.002518844997533173
+    },
+    {
+      "group": "Origin airport",
+      "members": [
+        "Origin",
+        "hr_Origin_1",
+        "hr_Origin_2"
+      ],
+      "mean_drop": 0.0001743549101028178,
+      "sd_drop": 0.002619236148299244
+    },
+    {
+      "group": "Season (month, day of year)",
+      "members": [
+        "Month",
+        "DayOfYear"
+      ],
+      "mean_drop": -1.7315341429026866e-05,
+      "sd_drop": 0.0006204856792537108
+    },
+    {
+      "group": "Flight number",
+      "members": [
+        "Flight_Number_Reporting_Airline",
+        "hr_Flight_1",
+        "hr_Flight_2"
+      ],
+      "mean_drop": -0.0007239930512342434,
+      "sd_drop": 0.0034516256893311077
+    }
+  ],
+  "runs": [
+    {
+      "split": 0,
+      "validation_period": "2021-04",
+      "base_f1_macro": 0.31460263651943216,
+      "drop": {
+        "Origin airport": -0.0007573547926713831,
+        "Destination airport": 0.00030837992611902897,
+        "Carrier": -0.002045955249643028,
+        "Flight number": 0.0003055204157444202,
+        "Scheduled departure time": 0.0003658459359910382,
+        "Scheduled arrival time": -0.0001449840549108905,
+        "Season (month, day of year)": 0.0004951228117657802,
+        "Day of week": -8.645726362200845e-05,
+        "Distance and scheduled block time": 9.927649782870418e-05
+      }
+    },
+    {
+      "split": 1,
+      "validation_period": "2021-07",
+      "base_f1_macro": 0.34714542334429743,
+      "drop": {
+        "Origin airport": 0.0041725485424423,
+        "Destination airport": 0.003501413906947537,
+        "Carrier": -0.006570913976322224,
+        "Flight number": -0.007103033580824425,
+        "Scheduled departure time": 0.019674142420509678,
+        "Scheduled arrival time": 0.006574082964056838,
+        "Season (month, day of year)": -0.000855159010198292,
+        "Day of week": -0.0012498904790343545,
+        "Distance and scheduled block time": 0.0036223154100449738
+      }
+    },
+    {
+      "split": 2,
+      "validation_period": "2021-10",
+      "base_f1_macro": 0.3203945053701726,
+      "drop": {
+        "Origin airport": -0.0019228710193632704,
+        "Destination airport": 0.0015835960860410615,
+        "Carrier": 0.00036532420217098014,
+        "Flight number": -0.00040484852865648737,
+        "Scheduled departure time": 0.006546174059221488,
+        "Scheduled arrival time": 0.0014750745532599696,
+        "Season (month, day of year)": -0.0002709703348760417,
+        "Day of week": -8.780361629012745e-06,
+        "Distance and scheduled block time": 0.0013504785153097497
+      }
+    },
+    {
+      "split": 3,
+      "validation_period": "2022-01",
+      "base_f1_macro": 0.3274818017590929,
+      "drop": {
+        "Origin airport": -0.0014394514492548026,
+        "Destination airport": 0.00043960841101357004,
+        "Carrier": 0.0009723032142628818,
+        "Flight number": 0.0014998599553712522,
+        "Scheduled departure time": 0.010313631442156834,
+        "Scheduled arrival time": 0.004681226163933727,
+        "Season (month, day of year)": 0.00016142823229087222,
+        "Day of week": 0.005799432910670976,
+        "Distance and scheduled block time": 0.00512906827346934
+      }
+    },
+    {
+      "split": 4,
+      "validation_period": "2022-04",
+      "base_f1_macro": 0.3546334211243895,
+      "drop": {
+        "Origin airport": -0.0017658812254294665,
+        "Destination airport": -0.0007952003673675212,
+        "Carrier": 0.007097143852173304,
+        "Flight number": -0.001422021220681724,
+        "Scheduled departure time": 0.022936773598905426,
+        "Scheduled arrival time": 0.0068889867812997555,
+        "Season (month, day of year)": 0.0008089503740063786,
+        "Day of week": 0.00010075114037548794,
+        "Distance and scheduled block time": 0.0012219601780838584
+      }
+    },
+    {
+      "split": 5,
+      "validation_period": "2022-07",
+      "base_f1_macro": 0.38271928862460697,
+      "drop": {
+        "Origin airport": 0.002759139404893529,
+        "Destination airport": 0.003031633105141718,
+        "Carrier": 0.00499851656168625,
+        "Flight number": 0.002780564651641504,
+        "Scheduled departure time": 0.040383346149918384,
+        "Scheduled arrival time": -0.005932457426212223,
+        "Season (month, day of year)": -0.00044326412156285854,
+        "Day of week": 2.1568777597869017e-05,
+        "Distance and scheduled block time": 0.001556370535701923
+      }
+    }
+  ]
+}
