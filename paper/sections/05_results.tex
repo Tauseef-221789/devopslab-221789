@@ -31,3 +31,41 @@ Removing only the arrival delay (L1) barely changed the picture. The random fore
 One feature of the baseline's results was reproduced closely. The $k$-nearest-neighbor classifier was by far the weakest model in the baseline study (accuracy 0.50 to 0.54), and it was by far the weakest model here (0.607 to 0.667 with L0 and 0.598 to 0.659 with L1), with macro-averaged F1 near 0.41 and MCC near 0.15 while every other model exceeded 0.90. [[R:knn diagnostic sentence]]
 
 The resampling method made little difference under this protocol. For the decision tree, the random forest, logistic regression and the support vector classifier, the three methods gave accuracies within 0.01 of each other, which is smaller than the differences the baseline reported between methods (up to 0.05 for the decision tree). The $k$-nearest-neighbor classifier was most accurate with random oversampling (0.667 against 0.607 to 0.616 on L0), the same ordering the baseline reported for it. Naive Bayes benefited from the synthetic methods (macro-averaged F1 0.940 and 0.944 with SMOTE and ADASYN against 0.905 with random oversampling on L1), which is consistent with its reliance on per-class means and variances that duplicated rows do not change.
+
+\subsection{Stage 2: Model Comparison With Pre-Departure Inputs}\label{sec:res-compare}
+
+\begin{table*}[!t]
+\caption{Stage 2: all models and reference baselines on the six time-ordered splits with pre-departure inputs (macro-F1 mean\,$\pm$\,standard deviation over the splits)}\label{tab:compare}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l cccc cccc c@{}}
+\toprule
+ & \multicolumn{4}{c}{Macro-F1 by resampling method} & \multicolumn{4}{c}{Best resampling method of each model\textsuperscript{a}} & $\Delta$ macro-F1 of selected \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Model & none & ROS & SMOTE & ADASYN & Acc. & MCC & AUC & Train F1\textsubscript{m} & model (splits won)\textsuperscript{b} \\
+\midrule
+\input{tables/tab_comparison}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize \textsuperscript{a}The bold macro-F1 marks the best resampling method of each model; accuracy, MCC, ROC-AUC and the macro-F1 on the training flights refer to that configuration. \textsuperscript{b}Mean paired difference in macro-F1 between the selected configuration (random forest with SMOTE) and the best configuration of each other model, with the number of the six splits on which the selected configuration was better. The support vector classifier was fitted on 5,000 training flights (Section~\ref{sec:setup}).}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_model_comparison.pdf}
+\caption{Macro-F1 of the best configuration of each model and of the two reference baselines on each of the six time-ordered test months (Stage 2, pre-departure inputs). Dots are test months; the bar is the mean. The gradient boosting row is the Stage 3 configuration with historical delay rates, shown for comparison.}
+\label{fig:compare}
+\end{figure}
+
+Table~\ref{tab:compare} and Fig.~\ref{fig:compare} show the six models under the protocol that matches the use of a delay classifier: schedule information only, training months before test months. Every score fell sharply from Stage~1. The best configuration, random forest with SMOTE, reached macro-averaged F1 0.349\,$\pm$\,0.023 over the six test months, accuracy 0.718, MCC 0.055 and ROC-AUC 0.570, against macro-averaged F1 above 0.97 for the same model family with the baseline's inputs. All six models lay between 0.328 and 0.349 with their best resampling method, and the area under the curve of every configuration was between 0.51 and 0.60, where 0.50 is the value of a random ranking.
+
+The two reference baselines put these numbers in proportion. Predicting the small class for every flight gave accuracy 0.794, higher than any resampled model, and macro-averaged F1 0.295. The departure-hour rule, which uses a single input, gave macro-averaged F1 0.326, MCC 0.093 and ROC-AUC 0.600. The selected random forest was better than the majority rule on all six splits (mean paired gain over the splits 0.054; pooled gain over all test flights 0.066, day-block interval [0.061, 0.071]) and better than the departure-hour rule on all six splits (mean paired gain 0.023; pooled gain 0.033, interval [0.026, 0.040]). It is therefore better than both floors, but by a margin of two to five hundredths of macro-averaged F1, and the one-input rule matched the best model on MCC (0.093 against at most 0.094) and on ROC-AUC (0.600 against at most 0.604).
+
+The selected model's lead over the other models is not separable from the variation between test months. Its mean paired gain over the decision tree with SMOTE was 0.003, smaller than the standard deviation of its own macro-averaged F1 over the splits (0.023), and it was better on four of the six splits; its gains over the other four models were between 0.010 and 0.021, also smaller than or close to that standard deviation, with four or five splits won. The day-block intervals of the pooled differences exclude zero for every pair (from [0.004, 0.014] against the decision tree to [0.021, 0.038] against logistic regression), because 120,000 test flights make even a small pooled difference precise, but the per-split differences change sign on one or two of the six test months for every pair. The random forest was selected by the rule fixed in advance, the highest mean macro-averaged F1, and the evidence supports a weaker statement than ``the random forest is the best model'': the tree-based models with synthetic oversampling were consistently near the top, and the linear and probabilistic models were slightly lower and more variable between months.
+
+Three measured properties explain the ranking. The first is resampling. Without resampling the random forest, the support vector classifier and logistic regression predicted almost only the small class and scored exactly the majority rule's 0.295, because nothing in the schedule moves a flight's estimated probability of a medium or large delay above that of a small one; oversampling or SMOTE was needed for any model to predict the minority classes at all, and it lowered accuracy from 0.794 to between 0.45 and 0.77 in exchange. The second is the use of high-cardinality codes. The tree models can split on airport, carrier and flight-number codes and on their combinations with the time of day, whereas logistic regression and naive Bayes treat the integer codes as ordered numbers and cannot use them; their training macro-averaged F1 (0.304 to 0.308) was no higher than their test score, a sign of underfitting, not of overfitting. The third is overfitting in the trees. The selected random forest reached macro-averaged F1 0.805 on its training flights against 0.349 on the test months, and the unlimited-depth decision tree without resampling reached 0.958 against 0.341; most of what the trees learned from the schedule did not transfer to later months, and the small advantage they kept came from the few patterns that did.
+
+The error pattern of the selected model shows where the difficulty lies. Pooled over the six test months, it recalled 0.878 of the small-delay flights, 0.073 of the medium-delay flights and 0.135 of the large-delay flights; of the 11,220 flights with a large delay, 1,514 were predicted as large and 8,747 as small. Per test month its macro-averaged F1 ranged from 0.312 (April 2022) to 0.376 (July 2022), and among the ten largest carriers from 0.321 to 0.383. Airports grouped by traffic showed no gradient (0.350 to 0.365). The medium class is the hardest, as in Stage~1, because it lies between two thresholds on a quantity that the schedule cannot locate.

@@ -12,6 +12,7 @@ log() { echo "[$(date +%T)] $*" >> "$LOG"; }
 
 run_step() {  # run_step <name> <command...>; retried with fewer workers on memory pressure
   local name="$1"; shift
+  case " ${SKIP:-} " in *" $name "*) log "skip $name"; return 0;; esac
   while :; do
     log "start $name with N_JOBS=$N"
     N_JOBS=$N setsid "$@" >> "reports/${name}.log" 2>&1 &
@@ -33,7 +34,9 @@ run_step() {  # run_step <name> <command...>; retried with fewer workers on memo
   done
 }
 
+export SVC_ROWS=5000
 run_step stage2 $PY research/run_stages.py stage2 || exit 1
+unset SVC_ROWS
 run_step analyze2 $PY research/analyze.py stage2 || exit 1
 run_step stage3 $PY research/run_stages.py stage3 || exit 1
 run_step stage4 $PY research/run_stages.py stage4 || exit 1

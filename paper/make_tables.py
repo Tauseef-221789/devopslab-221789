@@ -51,10 +51,140 @@ def table_reproduction():
     (OUT / "tab_reproduction_maxsd.tex").write_text(f"{max(sds):.3f}")
 
 
+def runs(stage):
+    return [json.loads(x) for x in (REP / f"{stage}_runs.jsonl").read_text().splitlines() if x.strip()]
+
+
+def pm(m, sd, nd=3):
+    return f"{m:.{nd}f}\\,$\\pm$\\,{sd:.{nd}f}"
+
+
+def ci(b, nd=3):
+    return f"{b['diff']:+.{nd}f} [{b['ci_low']:+.{nd}f}, {b['ci_high']:+.{nd}f}]"
+
+
+def table_comparison():
+    d = load("stage2_comparison.json")
+    rows = {(r["model"], r["sampler"]): r for r in d["rows"]}
+    sel = d["selected"]
+    paired = {p["b"].split(":")[1].split("/")[0]: p for p in d["paired_vs_selected"]}
+    lines = []
+    for m in ORDER:
+        best = max((r for r in d["rows"] if r["model"] == m), key=lambda r: r["f1_macro_mean"])
+        cells = [MODEL[m]]
+        for s in ["none", "ROS", "SMOTE", "ADASYN"]:
+            r = rows[(m, s)]
+            txt = pm(r["f1_macro_mean"], r["f1_macro_sd"])
+            cells.append(f"\\textbf{{{txt}}}" if s == best["sampler"] else txt)
+        cells += [f(best["accuracy_mean"]), f(best["mcc_mean"]), f(best["roc_auc_mean"]), f(best["train_f1_macro_mean"])]
+        if m == sel["model"]:
+            cells.append("selected")
+        else:
+            p = paired[m]
+            cells.append(f"{p['mean_diff']:+.3f} ({p['wins']}/{p['n_splits']})")
+        lines.append(" & ".join(cells) + r" \\")
+    lines.append(r"\midrule")
+    refmap = {"MAJ": "Majority class", "HOUR": "Departure-hour rule"}
+    for r in d["reference"]:
+        key = [k for k, v in refmap.items() if v == r["model"]][0]
+        p = paired[key]
+        cells = [r["model"], pm(r["f1_macro_mean"], r["f1_macro_sd"]), "--", "--", "--",
+                 f(r["accuracy_mean"]), f(r["mcc_mean"]), f(r["roc_auc_mean"]), "--", f"{p['mean_diff']:+.3f} ({p['wins']}/{p['n_splits']})"]
+        lines.append(" & ".join(cells) + r" \\")
+    (OUT / "tab_comparison.tex").write_text("\n".join(lines) + "\n")
+
+
+def table_improvement():
+    d = load("stage3_improvement.json")
+    names = {"HGB": "Gradient boosting", "RF": "Random forest", "DT": "Decision tree", "SVC": "SVC", "LR": "Logistic regression", "KNN": "KNN", "NB": "Naive Bayes"}
+    rows = {r["config"]: r for r in d["rows"]}
+    lines = []
+    for t in sorted(d["tests"], key=lambda t: -t["mean_diff"]):
+        r = rows[t["config"]]
+        m, s, tag = t["config"].split("/")
+        feat = "schedule + rates" if tag == "H" else "schedule"
+        samp = "class weights" if s == "none" else s
+        verdict = "better" if t["better_by_rule"] else "not better"
+        lines.append(" & ".join([f"{names[m]} ({samp})", feat, pm(r["f1_macro_mean"], r["f1_macro_sd"]),
+                                 f"{t['mean_diff']:+.3f}", f"{t['sd_diff']:.3f}", f"{t['wins']}/{t['n_splits']}",
+                                 ci(t["pooled_bootstrap"]), "yes" if t["criterion_a_mean_gain_exceeds_sd"] else "no",
+                                 "yes" if t["criterion_b_ci_excludes_zero"] else "no", verdict]) + r" \\")
+    (OUT / "tab_improvement.tex").write_text("\n".join(lines) + "\n")
+    sel = d["stage2_selected"]
+    (OUT / "tab_improvement_ref.tex").write_text(
+        f"{names[sel['model']]} ({'no resampling' if sel['sampler'] == 'none' else sel['sampler']}), macro-F1 {pm(sel['f1_macro_mean'], sel['f1_macro_sd'])}")
+
+
+def table_importance():
+    d = load("feature_importance.json")
+    rank = d["ranking"]
+    readable = {"Origin": "origin code", "Dest": "destination code", "Reporting_Airline": "carrier code",
+                "Flight_Number_Reporting_Airline": "flight number", "CRSDepTime": "scheduled departure", "DepHourBin": "hour bin",
+                "CRSArrTime": "scheduled arrival", "Month": "month", "DayOfYear": "day of year", "DayOfWeek": "day of week",
+                "Distance": "distance", "CRSElapsedTime": "scheduled block time"}
+
+    def members(g):
+        out = []
+        for x in g["members"]:
+            if x.startswith("hr_"):
+                if "rates" not in out:
+                    out.append("rates")
+            else:
+                out.append(readable.get(x, x))
+        return ", ".join(out)
+    top = [f"{i + 1} & {g['group']} & {members(g)} & {pm(g['mean_drop'], g['sd_drop'])} \\\\" for i, g in enumerate(rank[:10])]
+    (OUT / "tab_importance.tex").write_text("\n".join(top) + "\n")
+    full = [f"{i + 1} & {g['group']} & {members(g)} & {pm(g['mean_drop'], g['sd_drop'])} \\\\" for i, g in enumerate(rank)]
+    (OUT / "tab_importance_full.tex").write_text("\n".join(full) + "\n")
+
+
+def table_ladder():
+    d = load("stage4_ladder.json")["rows"]
+    idx = {(r["features"][:2], r["split_kind"]): r for r in d}
+    names = {"L0": "L0: inputs as listed", "L1": "L1: $-$ arrival delay", "L2": "L2: $-$ delay-cause minutes",
+             "L3": "L3: $-$ in-flight observations", "L4": "L4: schedule only"}
+    lines = []
+    for k in ["L0", "L1", "L2", "L3", "L4"]:
+        a, b = idx[(k, "random")], idx[(k, "time")]
+        lines.append(" & ".join([names[k], pm(a["accuracy_mean"], a["accuracy_sd"]), pm(a["f1_macro_mean"], a["f1_macro_sd"]), f(a["mcc_mean"]),
+                                 pm(b["accuracy_mean"], b["accuracy_sd"]), pm(b["f1_macro_mean"], b["f1_macro_sd"]), f(b["mcc_mean"])]) + r" \\")
+    (OUT / "tab_ladder.tex").write_text("\n".join(lines) + "\n")
+
+
+def table_hyper():
+    from collections import Counter
+    r = runs("stage2")
+    grids = {"DT": ("max\\_depth", "8, 16, none"), "RF": ("max\\_depth", "16, none"), "SVC": ("$C$", "1, 10"),
+             "LR": ("$C$", "0.1, 1, 10"), "KNN": ("$k$", "5, 15, 31"), "NB": ("var\\_smoothing", "$10^{-9}$, $10^{-6}$, $10^{-3}$")}
+    lines = []
+    for m in ORDER:
+        vals = Counter(str(list(x["params"].values())[0]) for x in r if x["model"] == m)
+        v, n = vals.most_common(1)[0]
+        tot = sum(vals.values())
+        v = {"None": "none", "10.0": "10", "1.0": "1", "1e-09": "$10^{-9}$", "1e-06": "$10^{-6}$", "0.001": "$10^{-3}$"}.get(v, v)
+        lines.append(f"{MODEL[m]} & {grids[m][0]} & {grids[m][1]} & {v} ({n}/{tot}) \\\\")
+    if (REP / "stage3_runs.jsonl").exists():
+        vals = Counter(str(x["params"].get("learning_rate")) for x in runs("stage3") if x["model"] == "HGB")
+        v, n = vals.most_common(1)[0]
+        lines.append(f"HGB & learning rate & 0.05, 0.1 & {v} ({n}/{sum(vals.values())})\\textsuperscript{{a}} \\\\")
+    (OUT / "tab_hyper.tex").write_text("\n".join(lines) + "\n")
+
+
+def table_runtime():
+    lines = []
+    for st, name in [("stage1", "1: reproduction"), ("stage2", "2: model comparison"), ("stage3", "3: improvement"), ("stage4", "4: leakage ladder")]:
+        if not (REP / f"{st}_runs.jsonl").exists():
+            continue
+        r = runs(st)
+        secs = [x["fit_seconds"] for x in r]
+        lines.append(f"{name} & {len(r)} & {sum(secs) / 3600:.1f} & {max(secs) / 60:.1f} \\\\")
+    (OUT / "tab_runtime.tex").write_text("\n".join(lines) + "\n")
+
+
 if __name__ == "__main__":
-    for fn in [table_reproduction]:
+    for fn in [table_reproduction, table_comparison, table_improvement, table_importance, table_ladder, table_hyper, table_runtime]:
         try:
             fn()
             print("ok", fn.__name__)
-        except FileNotFoundError as e:
-            print("skip", fn.__name__, e.filename)
+        except (FileNotFoundError, KeyError, IndexError) as e:
+            print("skip", fn.__name__, getattr(e, "filename", e))

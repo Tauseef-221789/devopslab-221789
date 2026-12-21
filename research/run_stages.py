@@ -24,10 +24,7 @@ from sklearn.model_selection import train_test_split
 sys.path.insert(0, os.path.dirname(__file__))
 import common as C  # noqa: E402
 
-C.MODELS["RF"] = (lambda s: C.RandomForestClassifier(n_estimators=200, n_jobs=1, random_state=s), {"clf__max_depth": [16, None]})
-C.MODELS["KNN"] = (lambda s: C.KNeighborsClassifier(n_jobs=1), {"clf__n_neighbors": [5, 15, 31]})
-C.MODELS["HGB"] = (lambda s: HistGradientBoostingClassifier(class_weight="balanced", max_iter=300, random_state=s),
-                   {"clf__learning_rate": [0.05, 0.1]})
+# Model definitions (including HGB) live in common.py so that worker processes see them.
 N_JOBS = int(os.environ.get("N_JOBS", "4"))
 SAMPLER_LIST = ["ROS", "SMOTE", "ADASYN"]
 BASE_MODELS = ["DT", "RF", "SVC", "LR", "KNN", "NB"]

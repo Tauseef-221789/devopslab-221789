@@ -1,1 +1,84 @@
-% 09_appendix (to be written)
+% ======================================================================
+\appendices
+
+\section{Input Sets of the Leakage Ladder}\label{app:features}
+
+Table~\ref{tab:ladderinputs} lists the inputs of each rung of the leakage ladder with the BTS field each input was taken from. The rungs are cumulative: each removes one group from the rung above it, except L4, which is the pre-departure schedule set used in Stages 2 and 3.
+
+\begin{table}[!h]
+\caption{Inputs of the five rungs of the leakage ladder}\label{tab:ladderinputs}
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}lY@{}}
+\toprule
+Rung & Inputs \\
+\midrule
+L0 & flight date (day count), day of week, month, day of year, carrier, flight number, origin, destination, scheduled departure and arrival times, departure-hour bin, distance, previous-leg arrival delay, actual departure and arrival times, departure delay, taxi-out and taxi-in times, carrier, weather, NAS, security and late-aircraft delay minutes, arrival delay (24 inputs) \\
+L1 & L0 without the arrival delay (23) \\
+L2 & L1 without the five delay-cause minutes (18) \\
+L3 & L2 without actual departure and arrival times, departure delay and taxi times (13) \\
+L4 & month, day of week, day of year, carrier, flight number, origin, destination, scheduled departure and arrival times, departure-hour bin, scheduled elapsed time, distance (12) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hyperparameter Grids and Selected Values}\label{app:hyper}
+
+Table~\ref{tab:hyper} gives the grid searched for each model and the value selected most often over the splits of Stage~2. All other settings were the library defaults of scikit-learn~1.9.1, except those stated in Section~\ref{sec:models}.
+
+\begin{table}[!h]
+\caption{Hyperparameter grids and the value selected most often in Stage 2}\label{tab:hyper}
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}llYl@{}}
+\toprule
+Model & Parameter & Grid & Most often selected \\
+\midrule
+\input{tables/tab_hyper}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Full Importance Ranking}\label{app:importance}
+
+Table~\ref{tab:importancefull} gives the complete ranking of the input groups of the final model by grouped permutation importance, of which Table~\ref{tab:importance} shows the top ten.
+
+\begin{table}[!h]
+\caption{Complete grouped permutation importance ranking of the final model (drop in macro-F1, mean and standard deviation over six splits)}\label{tab:importancefull}
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}rYp{19mm}r@{}}
+\toprule
+Rank & Input group & Members & Drop \\
+\midrule
+\input{tables/tab_importance_full}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Protocol Details and Run Times}\label{app:runtime}
+
+Table~\ref{tab:runtime} gives the number of fitted configurations and the measured wall-clock fitting time of each stage on the machine described in Section~\ref{sec:setup}. Fitting times include the inner grid search. Four configurations were fitted in parallel (three in Stage~1), so the elapsed time of a stage is shorter than the sum in the table. In Stage~1 the inner grid search itself also ran on three threads per configuration, which oversubscribed the processor, so the Stage~1 times are inflated relative to the later stages.
+
+\begin{table}[!h]
+\caption{Fitted configurations and fitting time per stage}\label{tab:runtime}
+\centering
+\scriptsize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Stage & Fits & Sum of fit times (h) & Longest fit (min) \\
+\midrule
+\input{tables/tab_runtime}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Declarations}
+
+\textit{Use of AI assistance.} An AI coding and writing assistant (Claude, Anthropic) was used to write the experiment scripts, to run the experiments, to check references against bibliographic databases and to draft and revise the text. The author directed the work, and every number in the paper is produced by the scripts in the study's repository from the public data. The author takes responsibility for the content.
+
+\textit{Funding.} This work received no external funding.
+
+\textit{Competing interests.} The author declares no competing interests.
+
+\textit{Data and code availability.} The BTS on-time performance records are public~\cite{bts2022ontime}. The scripts that download the data, run every experiment and draw every table and figure, the result files and the software system described in Section~\ref{sec:devops} are in the study's repository.

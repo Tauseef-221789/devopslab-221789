@@ -30,7 +30,7 @@ PRED_DIR = REPORTS / "predictions"
 SEED = 2026
 TRAIN_ROWS = 30_000
 TUNE_ROWS = 10_000
-SVC_ROWS = 10_000
+SVC_ROWS = int(__import__("os").environ.get("SVC_ROWS", "10000"))  # D22, D25
 CLASSES = np.array([0, 1, 2])
 CLASS_NAMES = ["small (<15 min)", "medium (15-44 min)", "large (>=45 min)"]
 CATEGORICAL = ["Reporting_Airline", "Origin", "Dest"]
@@ -72,12 +72,14 @@ SAMPLERS = {
 
 MODELS = {
     "DT": (lambda s: DecisionTreeClassifier(random_state=s), {"clf__max_depth": [8, 16, None]}),
-    "RF": (lambda s: RandomForestClassifier(n_estimators=200, n_jobs=4, random_state=s),
+    "RF": (lambda s: RandomForestClassifier(n_estimators=200, n_jobs=int(__import__("os").environ.get("MODEL_THREADS", "1")), random_state=s),
            {"clf__max_depth": [16, None]}),
     "SVC": (lambda s: SVC(kernel="rbf", gamma="scale", random_state=s, cache_size=1000), {"clf__C": [1.0, 10.0]}),
     "LR": (lambda s: LogisticRegression(max_iter=2000), {"clf__C": [0.1, 1.0, 10.0]}),
-    "KNN": (lambda s: KNeighborsClassifier(n_jobs=4), {"clf__n_neighbors": [5, 15, 31]}),
+    "KNN": (lambda s: KNeighborsClassifier(n_jobs=1), {"clf__n_neighbors": [5, 15, 31]}),
     "NB": (lambda s: GaussianNB(), {"clf__var_smoothing": [1e-9, 1e-6, 1e-3]}),
+    "HGB": (lambda s: HistGradientBoostingClassifier(class_weight="balanced", max_iter=300, random_state=s),
+            {"clf__learning_rate": [0.05, 0.1]}),
 }
 MODEL_NAMES = {"DT": "Decision Tree", "RF": "Random Forest", "SVC": "SVC", "LR": "Logistic Regression",
                "KNN": "KNN", "NB": "Naive Bayes", "HGB": "Hist. gradient boosting"}
