@@ -12,7 +12,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,calc,arrows.meta,fit,backgrounds}
 \usepackage{microtype}
-\usepackage{flushend}
+% flushend removed: it dropped the author biography after the references
 \usepackage{stfloats}
 \usepackage[obeyspaces,spaces]{url}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black,breaklinks=true]{hyperref}
@@ -55,6 +55,7 @@
 
 \hypersetup{pdftitle={Flight Delay Classification Without Post-Departure Information: A Leakage Audit and Time-Ordered Reproduction of a Six-Classifier Benchmark on US Bureau of Transportation Statistics Data, 2018--2022}, pdfauthor={[AUTHOR NAME]}}
 
+\raggedbottom
 \begin{document}
 \bstctlcite{ctl}
 

@@ -108,7 +108,7 @@ def table_improvement():
         lines.append(" & ".join([f"{names[m]} ({samp})", feat, pm(r["f1_macro_mean"], r["f1_macro_sd"]),
                                  f"{t['mean_diff']:+.3f}", f"{t['sd_diff']:.3f}", f"{t['wins']}/{t['n_splits']}",
                                  ci(t["pooled_bootstrap"]), "yes" if t["criterion_a_mean_gain_exceeds_sd"] else "no",
-                                 "yes" if t["criterion_b_ci_excludes_zero"] else "no", verdict]) + r" \\")
+                                 ("yes (neg.)" if t["pooled_bootstrap"]["ci_high"] < 0 else "yes") if t["criterion_b_ci_excludes_zero"] else "no", verdict]) + r" \\")
     (OUT / "tab_improvement.tex").write_text(("\n".join(lines) + "\n").replace("-0.", "$-$0."))
     sel = d["stage2_selected"]
     (OUT / "tab_improvement_ref.tex").write_text(

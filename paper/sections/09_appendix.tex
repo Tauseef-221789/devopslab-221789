@@ -64,7 +64,7 @@ Inputs & Acc. & F1\textsubscript{m} & MCC & Acc. & F1\textsubscript{m} & MCC \\
 
 \section{Protocol Details and Run Times}\label{app:runtime}
 
-Table~\ref{tab:runtime} gives the number of fitted configurations and the measured wall-clock fitting time of each stage on the machine described in Section~\ref{sec:setup}. Fitting times include the inner grid search. Four configurations were fitted in parallel (three in Stage~1), so the elapsed time of a stage is shorter than the sum in the table. In Stage~1 the inner grid search itself also ran on three threads per configuration, which oversubscribed the processor, so the Stage~1 times are inflated relative to the later stages.
+Table~\ref{tab:runtime} gives the number of fitted configurations and the measured wall-clock fitting time of each stage on the machine described in Section~\ref{sec:setup}. Fitting times include the inner grid search. Four configurations were fitted in parallel (three in Stage~1), so the elapsed time of a stage is shorter than the sum in the table. In Stage~1 the inner grid search itself also ran on three threads per configuration, which oversubscribed the processor, so the Stage~1 times are inflated relative to the later stages; in Stages 1 and 2 the random forest and KNN also ran four threads inside each worker, which inflated their times further. Stage~4 counts only its own 39 fits: the L0 and L1 rungs under the random split reuse the Stage~1 runs and the L4 rung under the time-ordered split reuses the Stage~2 runs.
 
 \begin{table}[!h]
 \caption{Fitted configurations and fitting time per stage}\label{tab:runtime}
