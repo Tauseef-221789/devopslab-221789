@@ -34,26 +34,32 @@ Table~\ref{tab:hyper} gives the grid searched for each model and the value selec
 \toprule
 Model & Parameter & Grid & Most often selected \\
 \midrule
-\input{tables/tab_hyper}
+\tabinput{tables/tab_hyper.tex}
 \bottomrule
 \end{tabularx}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize \textsuperscript{a}Gradient boosting was tuned in Stage 3 only; count over its 12 fits.}
 \end{table}
 
-\section{Full Importance Ranking}\label{app:importance}
+\section{Leakage Ladder Values}\label{app:ladder}
 
-Table~\ref{tab:importancefull} gives the complete ranking of the input groups of the final model by grouped permutation importance, of which Table~\ref{tab:importance} shows the top ten.
+Table~\ref{tab:ladder} gives the values plotted in Fig.~\ref{fig:ladder}. Table~\ref{tab:importance} in Section~\ref{sec:res-ladder} already contains the complete importance ranking of the final model, because its inputs form only nine groups.
 
 \begin{table}[!h]
-\caption{Complete grouped permutation importance ranking of the final model (drop in macro-F1, mean and standard deviation over six splits)}\label{tab:importancefull}
+\caption{Leakage ladder (Stage 4): random forest with random oversampling as input groups are removed (means; macro-F1 with standard deviation over the splits)}\label{tab:ladder}
 \centering
 \scriptsize
-\begin{tabularx}{\columnwidth}{@{}rYp{19mm}r@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}l ccc ccc@{}}
 \toprule
-Rank & Input group & Members & Drop \\
+ & \multicolumn{3}{c}{Random 80/20 split (5 seeds)} & \multicolumn{3}{c}{Time-ordered split (6 splits)} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Inputs & Acc. & F1\textsubscript{m} & MCC & Acc. & F1\textsubscript{m} & MCC \\
 \midrule
-\input{tables/tab_importance_full}
+\tabinput{tables/tab_ladder.tex}
 \bottomrule
-\end{tabularx}
+\end{tabular}
 \end{table}
 
 \section{Protocol Details and Run Times}\label{app:runtime}
@@ -68,7 +74,7 @@ Table~\ref{tab:runtime} gives the number of fitted configurations and the measur
 \toprule
 Stage & Fits & Sum of fit times (h) & Longest fit (min) \\
 \midrule
-\input{tables/tab_runtime}
+\tabinput{tables/tab_runtime.tex}
 \bottomrule
 \end{tabular}
 \end{table}

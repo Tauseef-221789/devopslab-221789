@@ -177,6 +177,13 @@ def stage4() -> None:
 
 if __name__ == "__main__":
     w = sys.argv[1]
+    outputs = {"stage1": "stage1_reproduction.json", "stage2": "stage2_comparison.json", "stage3": "stage3_improvement.json", "stage4": "stage4_ladder.json"}
     for name, fn in [("stage1", stage1), ("stage2", stage2), ("stage3", stage3), ("stage4", stage4)]:
-        if w in (name, "all"):
+        if w == name:
             fn()
+        elif w == "all":
+            out, src = C.REPORTS / outputs[name], C.REPORTS / f"{name}_runs.jsonl"
+            if out.exists() and out.stat().st_mtime > src.stat().st_mtime:
+                print(f"{name}: up to date, skipped")
+            else:
+                fn()

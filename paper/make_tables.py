@@ -81,7 +81,7 @@ def table_comparison():
             cells.append("selected")
         else:
             p = paired[m]
-            cells.append(f"{p['mean_diff']:+.3f} ({p['wins']}/{p['n_splits']})")
+            cells.append(f"{p['mean_diff']:+.3f} ({p['wins']}/{p['n_splits']})".replace("-0.", "$-$0."))
         lines.append(" & ".join(cells) + r" \\")
     lines.append(r"\midrule")
     refmap = {"MAJ": "Majority class", "HOUR": "Departure-hour rule"}
@@ -109,7 +109,7 @@ def table_improvement():
                                  f"{t['mean_diff']:+.3f}", f"{t['sd_diff']:.3f}", f"{t['wins']}/{t['n_splits']}",
                                  ci(t["pooled_bootstrap"]), "yes" if t["criterion_a_mean_gain_exceeds_sd"] else "no",
                                  "yes" if t["criterion_b_ci_excludes_zero"] else "no", verdict]) + r" \\")
-    (OUT / "tab_improvement.tex").write_text("\n".join(lines) + "\n")
+    (OUT / "tab_improvement.tex").write_text(("\n".join(lines) + "\n").replace("-0.", "$-$0."))
     sel = d["stage2_selected"]
     (OUT / "tab_improvement_ref.tex").write_text(
         f"{names[sel['model']]} ({'no resampling' if sel['sampler'] == 'none' else sel['sampler']}), macro-F1 {pm(sel['f1_macro_mean'], sel['f1_macro_sd'])}")
@@ -123,31 +123,38 @@ def table_importance():
                 "CRSArrTime": "scheduled arrival", "Month": "month", "DayOfYear": "day of year", "DayOfWeek": "day of week",
                 "Distance": "distance", "CRSElapsedTime": "scheduled block time"}
 
+    use_rates = d["features"] == "hist"
+
     def members(g):
         out = []
         for x in g["members"]:
+            if x.startswith("hr_") and not use_rates:
+                continue
             if x.startswith("hr_"):
                 if "rates" not in out:
                     out.append("rates")
             else:
                 out.append(readable.get(x, x))
         return ", ".join(out)
-    top = [f"{i + 1} & {g['group']} & {members(g)} & {pm(g['mean_drop'], g['sd_drop'])} \\\\" for i, g in enumerate(rank[:10])]
-    (OUT / "tab_importance.tex").write_text("\n".join(top) + "\n")
-    full = [f"{i + 1} & {g['group']} & {members(g)} & {pm(g['mean_drop'], g['sd_drop'])} \\\\" for i, g in enumerate(rank)]
-    (OUT / "tab_importance_full.tex").write_text("\n".join(full) + "\n")
+    def val(x):
+        v = f"{x:.4f}"
+        return "0.0000" if v == "-0.0000" else v.replace("-", "$-$")
+
+    rows = [f"{i + 1} & {g['group']} & {members(g)} & {val(g['mean_drop'])}\\,$\\pm$\\,{g['sd_drop']:.4f} \\\\" for i, g in enumerate(rank)]
+    (OUT / "tab_importance.tex").write_text("\n".join(rows[:10]) + "\n")
+    (OUT / "tab_importance_full.tex").write_text("\n".join(rows) + "\n")
 
 
 def table_ladder():
     d = load("stage4_ladder.json")["rows"]
     idx = {(r["features"][:2], r["split_kind"]): r for r in d}
-    names = {"L0": "L0: inputs as listed", "L1": "L1: $-$ arrival delay", "L2": "L2: $-$ delay-cause minutes",
-             "L3": "L3: $-$ in-flight observations", "L4": "L4: schedule only"}
+    names = {"L0": "L0 as listed", "L1": "L1 $-$arr.\\ delay", "L2": "L2 $-$causes",
+             "L3": "L3 $-$in-flight", "L4": "L4 schedule"}
     lines = []
     for k in ["L0", "L1", "L2", "L3", "L4"]:
         a, b = idx[(k, "random")], idx[(k, "time")]
-        lines.append(" & ".join([names[k], pm(a["accuracy_mean"], a["accuracy_sd"]), pm(a["f1_macro_mean"], a["f1_macro_sd"]), f(a["mcc_mean"]),
-                                 pm(b["accuracy_mean"], b["accuracy_sd"]), pm(b["f1_macro_mean"], b["f1_macro_sd"]), f(b["mcc_mean"])]) + r" \\")
+        lines.append(" & ".join([names[k], f(a["accuracy_mean"]), pm(a["f1_macro_mean"], a["f1_macro_sd"]), f(a["mcc_mean"]),
+                                 f(b["accuracy_mean"]), pm(b["f1_macro_mean"], b["f1_macro_sd"]), f(b["mcc_mean"])]) + r" \\")
     (OUT / "tab_ladder.tex").write_text("\n".join(lines) + "\n")
 
 

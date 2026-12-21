@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import common as C  # noqa: E402
 import run_stages as R  # noqa: E402
 
-SIZES = [3_000, 7_500, 15_000, 22_500, 30_000, 60_000, 160_000]
+SIZES = [3_000, 7_500, 15_000, 22_500, 30_000, 60_000]  # D27: 160,000 dropped for run time
 GROUPS_BASE = {
     "Origin airport": ["Origin", "hr_Origin_1", "hr_Origin_2"],
     "Destination airport": ["Dest", "hr_Dest_1", "hr_Dest_2"],

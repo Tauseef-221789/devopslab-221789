@@ -126,6 +126,10 @@ def fig_ladder():
         ax.set_xticks(range(len(rungs)), ["L0\nas listed", "L1\n−arrival\ndelay", "L2\n−delay\ncauses", "L3\n−in-flight\nobs.", "L4\nschedule\nonly"][:len(rungs)])
         ax.set_ylabel(lab)
         ax.grid(axis="y", lw=0.3, alpha=0.5)
+    rep = {r["model"] + "/" + r["sampler"]: r for r in load("stage1_reproduction.json")["rows"] if r["features"].startswith("L0")}
+    b = rep["RF/ROS"]["baseline_reported"]
+    axes[0].axhline(b["accuracy"], color=GREY, ls="--", lw=0.8)
+    axes[0].text(len(rungs) - 1, b["accuracy"] + 0.005, "baseline study, reported", ha="right", va="bottom", fontsize=7, color=GREY)
     axes[0].legend(frameon=False, loc="lower left")
     fig.tight_layout(w_pad=2)
     fig.savefig(OUT / "fig_ladder.pdf")
