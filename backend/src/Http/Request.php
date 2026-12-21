@@ -21,7 +21,8 @@ final class Request
 
     public static function fromGlobals(): self
     {
-        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
+        $uri = $_SERVER['REQUEST_URI'] ?? '/';
+        $uri = is_string($uri) ? $uri : '/';
         $path = parse_url($uri, PHP_URL_PATH);
         $path = is_string($path) && $path !== '' ? $path : '/';
         $path = $path === '/' ? '/' : rtrim($path, '/');
@@ -39,8 +40,10 @@ final class Request
         /** @var array<string, string> $query */
         $query = array_filter($_GET, 'is_string');
 
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
         return new self(
-            strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')),
+            strtoupper(is_string($method) ? $method : 'GET'),
             $path,
             $query,
             $headers,
@@ -53,7 +56,7 @@ final class Request
         return $this->headers[strtolower($name)] ?? null;
     }
 
-    /** @return array<string, mixed>|null decoded JSON object, or null when the body is not a JSON object */
+    /** @return array<int|string, mixed>|null decoded JSON object, or null when the body is not a JSON object */
     public function json(): ?array
     {
         $decoded = json_decode($this->body, true);

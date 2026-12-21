@@ -14,17 +14,28 @@ final class ApplicationTest extends TestCase
 {
     private const DATASET = __DIR__ . '/../../dataset/flight_delay_results.csv';
 
+    /** @param list<string> $origins */
     private function app(string $dataset = self::DATASET, array $origins = ['http://localhost:4200']): Application
     {
         return new Application(new Config($dataset, $origins, '1.2.3'));
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, string> $headers
+     * @return array<string, mixed>
+     */
     private function json(string $method, string $uri, array $headers = [], string $body = '', ?Application $app = null): array
     {
-        $parts = parse_url($uri);
-        parse_str($parts['query'] ?? '', $query);
-        $response = ($app ?? $this->app())->handle(new Request($method, $parts['path'], $query, $headers, $body));
+        $path = parse_url($uri, PHP_URL_PATH);
+        $queryString = parse_url($uri, PHP_URL_QUERY);
+        parse_str(is_string($queryString) ? $queryString : '', $parsed);
+        $query = [];
+        foreach ($parsed as $name => $value) {
+            if (is_string($value)) {
+                $query[(string) $name] = $value;
+            }
+        }
+        $response = ($app ?? $this->app())->handle(new Request($method, is_string($path) ? $path : '/', $query, $headers, $body));
 
         return ['status' => $response->status, 'headers' => $response->headers, 'data' => json_decode($response->body, true)];
     }
@@ -111,23 +122,23 @@ final class ApplicationTest extends TestCase
         $notJson = $this->json('POST', '/api/predict/staged', [], 'not json');
         self::assertSame(400, $notJson['status']);
 
-        $missing = $this->json('POST', '/api/predict/staged', [], json_encode(['carrier' => 'AA']));
+        $missing = $this->json('POST', '/api/predict/staged', [], json_encode(['carrier' => 'AA'], JSON_THROW_ON_ERROR));
         self::assertSame(400, $missing['status']);
         self::assertContains('origin', $missing['data']['missing_fields']);
 
-        $nonNumeric = $this->json('POST', '/api/predict/staged', [], json_encode(['scheduled_hour' => 'noon'] + $valid));
+        $nonNumeric = $this->json('POST', '/api/predict/staged', [], json_encode(['scheduled_hour' => 'noon'] + $valid, JSON_THROW_ON_ERROR));
         self::assertSame(400, $nonNumeric['status']);
 
-        $badHour = $this->json('POST', '/api/predict/staged', [], json_encode(['scheduled_hour' => 24] + $valid));
+        $badHour = $this->json('POST', '/api/predict/staged', [], json_encode(['scheduled_hour' => 24] + $valid, JSON_THROW_ON_ERROR));
         self::assertSame('scheduled_hour must be between 0 and 23.', $badHour['data']['message']);
 
-        $badDistance = $this->json('POST', '/api/predict/staged', [], json_encode(['distance_miles' => 0] + $valid));
+        $badDistance = $this->json('POST', '/api/predict/staged', [], json_encode(['distance_miles' => 0] + $valid, JSON_THROW_ON_ERROR));
         self::assertSame(400, $badDistance['status']);
     }
 
     public function testValidPredictionIsHonestlyUnavailable(): void
     {
-        $body = json_encode(['scheduled_hour' => 14, 'distance_miles' => 800, 'carrier' => 'AA', 'origin' => 'JFK', 'destination' => 'LAX']);
+        $body = json_encode(['scheduled_hour' => 14, 'distance_miles' => 800, 'carrier' => 'AA', 'origin' => 'JFK', 'destination' => 'LAX'], JSON_THROW_ON_ERROR);
         $res = $this->json('POST', '/api/predict/staged', ['content-type' => 'application/json'], $body);
         self::assertSame(503, $res['status']);
         self::assertSame('unavailable', $res['data']['status']);

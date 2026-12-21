@@ -63,6 +63,9 @@ jobs:
       - name: PHP syntax check
         run: composer lint
 
+      - name: Static analysis (PHPStan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M --error-format=github
+
       - name: Run PHPUnit
         run: vendor/bin/phpunit --colors=never --log-junit phpunit-junit.xml
 
