@@ -24,7 +24,7 @@ This study set out to close that gap with three aims. The first aim was to repro
 \node[wide, fill=white, below=7mm of $(prep.south)!0.5!(eval.south)$, text width=128mm] (sys) {\textbf{Delivery layer (deployed system):} PHP results API and Angular dashboard in Docker containers $\cdot$ separate backend and frontend pipelines $\cdot$ combined end-to-end test gate $\rightarrow$ image publication $\rightarrow$ AWS EC2 deployment};
 \draw[flow, dashed, draw=cMuted] (res.south) |- node[lbl, pos=0.75, above=2pt, fill=white] {packaged and deployed} (sys.east);
 \end{tikzpicture}
-\caption{Research framework of this study. The upper row is the research pipeline, from the public BTS records to the result files; the four experimental stages are detailed in Section~\ref{sec:stages}. The lower row is the delivery layer: the software system that is built, tested and deployed automatically (Section~\ref{sec:devops}); it currently serves a results table that predates this study.}
+\caption{Research framework of this study. The upper row is the research pipeline, from the public BTS records to the result files; the four experimental stages are detailed in Section~\ref{sec:stages}. The lower row is the delivery layer: the software system that is built, tested and deployed automatically (Section~\ref{sec:devops}); it serves a results table exported from the result files of this study.}
 \label{fig:framework}
 \end{figure*}
 

@@ -90,10 +90,10 @@ bootstrap interval (criterion b) excludes zero.
   usable pre-departure delay predictor.
 - Fit times in Stages 1 and 2 are inflated by CPU oversubscription (D24, D26) and are indicative only.
 
-**The CSV served by the API is not evidence.** `dataset/flight_delay_results.csv` (36 rows) predates this study. No
-code in the repository produces it and its training times are implausible, so it is **not used as evidence**
-(decision D1). It stays in the repository only because the deployed PHP API serves it. All results above come from
-the BTS records through the scripts in `research/`.
+**The CSV served by the API.** `dataset/flight_delay_results.csv` (36 rows) is generated from this study's result
+files by `python research/export_dashboard_csv.py`: `paper_style` = Stage 1 with the baseline's inputs as listed,
+`pre_departure` = Stage 2 (schedule-only, time-ordered). The earlier version of the file, of unknown origin, was
+replaced (decision D1); column meanings are in `dataset/README.md`.
 
 ---
 
@@ -248,14 +248,13 @@ whole Integration run took 338 s from start to end; its deploy job took 174 s, a
 **Path-filter isolation.** Commit d98daf1 (only `frontend/**` changed) started only Frontend CI; commit d514f74
 (only `README.md` and `docs/VIVA.md` changed) started only Integration E2E; the merge e27f547 started all three.
 Limit: every recorded run is green, so isolation is shown by construction (separate workflow files, no `needs:`
-across them), not by a recorded red run. The `pull_request` triggers have never fired, because the repository has
-no pull requests.
+across them), not by a recorded red run. The study's work was merged through pull requests (feature → `develop` → `main`), and the checks of the pull
+request into `main` ran before the merge.
 
 **Absent, stated plainly:**
-- No PHPStan, Psalm or other static analysis, no code-style check (phpcs), no coverage report, no Composer audit.
-- No frontend unit tests (no `test` script, no `*.spec.ts` file) and no `npm audit`; the frontend CI runs lint and
-  build only (the build type-checks under `strict`).
-- No image vulnerability scan, no rollback step, no Ansible step (section 5).
+- Backend CI runs PHPStan at level 8 (no baseline); frontend CI runs a type check and 38 Karma/Jasmine unit tests in
+  headless Chrome and uploads coverage.
+- No code-style check (phpcs), no Composer or `npm audit`, no image vulnerability scan, no rollback step.
 - The research experiments are not run by any pipeline.
 
 **Screenshots and evidence files**
@@ -339,14 +338,16 @@ The API times are total request times from one client host with a new TCP connec
 dominated by the network round trip and are not server processing time; the client's location is not recorded.
 Health check: http://16.176.191.210/api/health.
 
-**Ansible.** Ansible is **not present on `main`**, and no Ansible step runs in any current pipeline. The
-repository history did contain playbooks (`ansible/deploy_ec2.yml`, `install_monitoring.yml`) and an `ansible.yml`
-workflow, added in commit 3793c15 and removed in commit a4a6d80 (merged to `main` as e27f547) because the PHP image
-has no Python. While it existed, that workflow ran 5 times on `main`, all successful; whether its second-run
-"nothing changed" check passed was not verified. A few old feature branches still contain the files, but they
-target the earlier Python stack and have not been checked against the PHP image. The steps to add Ansible again
-are in the owner checklist: not present on main; see owner checklist (`reports/software_facts.md`, section "Owner
-gaps", item 1). Until that is done, there is no Ansible evidence.
+**Ansible.** `ansible/inventory.ini` targets both running containers (`flight-delay-backend`,
+`flight-delay-frontend`) through `docker exec`, and `ansible/install_monitoring.yml` installs and verifies `htop` in
+both with the `raw` module (the containers have no Python). The combined pipeline runs the playbook twice and fails
+unless the second run reports `changed=0`; both logs are uploaded as the `ansible-logs` artifact. Evidence from
+run 50883966219: first run `changed=1` on each container (htop 3.4.1 backend, 3.3.0 frontend), second run
+`changed=0` ([`docs/evidence/ansible-run1-ci.log`](docs/evidence/ansible-run1-ci.log),
+[`docs/evidence/ansible-run2-ci.log`](docs/evidence/ansible-run2-ci.log)). The production containers are hardened
+(read-only backend file system, all capabilities dropped), so the pipeline recreates them without that hardening
+before running Ansible (`ansible/compose.ci-monitoring.yaml`); the playbook has not been run on the EC2 host. See
+`ansible/README.md`.
 
 **Limits.** One small instance, plain HTTP, no auto-scaling or rollback: suitable for a course project, not for
 production traffic. A green pipeline shows that the code builds, the tests pass and the stack works end to end; it
@@ -356,6 +357,7 @@ is not evidence of model accuracy. The deployed application serves the pre-exist
 
 ## 6. Paper and target journal
 
+- Author: Tauseef Ahmad (221789), Department of Creative Technology, Air University, Islamabad, Pakistan (221789@students.au.edu.pk).
 - Paper (PDF): https://github.com/Tauseef-221789/devopslab-221789/blob/main/paper/Journal_Manuscript.pdf
 - LaTeX source: https://github.com/Tauseef-221789/devopslab-221789/blob/main/paper/main.tex (sections in
   [`paper/sections/`](paper/sections/), build instructions in [`paper/README.md`](paper/README.md))
