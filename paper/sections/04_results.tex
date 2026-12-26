@@ -1,0 +1,112 @@
+\section{Results}\label{sec:results}
+
+Table~\ref{tab:best} gives the best and second-best configurations of each stage. All other configurations are listed in Appendix~\ref{app:full}. Values are means and SDs over five random splits or six time-ordered splits.
+
+\begin{table}[!t]
+\caption{Best and Second-Best Configurations of Each Stage}\label{tab:best}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Configuration & Accuracy & Macro-F1 & MCC & ROC-AUC \\
+\midrule
+\tabinput{tables/tab_best.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\footnotesize Stages~1 to 3 are ranked by mean macro-F1, best first. Rates: historical delay rates.}
+\end{table}
+
+\subsection{Reproduction and Leakage Ladder}\label{sec:res-repro}
+
+With the inputs as listed (L0), DT and RF classified every test flight correctly with all three resampling methods. Two thresholds on the arrival delay, at 15 and 45 minutes, reproduce the label. Without the arrival delay (L1), RF with ROS still reached accuracy 0.996, because the delay-cause minutes restore the missing value. Both results lie far above the 0.90 that the base paper reported, so its scores cannot come from the listed inputs as implemented here.
+
+Fig.~\ref{fig:ladder} shows where the score falls. Removing the delay causes (L2) lowered the accuracy to 0.921 under the random split and 0.910 under the time-ordered split, with MCC 0.746 and 0.750. These values are within about 0.02 of the published accuracy of 0.90 and MCC of 0.74 for the same configuration. Set L2 still contains the departure delay, the actual times and the taxi times. Without them (L3), macro-F1 fell to 0.542 and 0.503. With the schedule alone (L4), it fell to 0.363 and 0.321.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_ladder.pdf}
+\caption{Leakage ladder for RF with ROS. Points are means and bars are SDs over the splits. Input sets are defined in Table~\ref{tab:ladder-inputs}.}
+\label{fig:ladder}
+\end{figure}
+
+The total drop in macro-F1 from 1.000 to 0.321 has three parts. Under the random split, 0.458 came from inputs recorded after departure (L0 to L3) and 0.179 from the previous-leg delay and the flight date (L3 to L4). The change of split cost a further 0.042 on L4 and a similar 0.039 on L3, but less than 0.01 on L0 to L2.
+
+\subsection{Schedule-Only Classification}\label{sec:res-compare}
+
+In Stage~2, RF with SMOTE was the best of 24 configurations with macro-F1 0.349, followed by RF with ADASYN with 0.347. The best configuration beat both reference rules on all six test months, by 0.054 against the majority rule and 0.023 against the departure-hour rule on average. It did not beat the departure-hour rule on MCC (0.055 against 0.093) or ROC-AUC (0.570 against 0.600). The majority rule reached accuracy 0.794, above the 0.718 of the best configuration, which shows why accuracy alone misleads here.
+
+The lead over other models was small. Against DT with SMOTE, the best configuration of the second-best model, the mean gain was 0.003 with four of six months won, well below the SD of 0.023. The pooled gain over the same model was 0.009, with a 95\% interval from 0.004 to 0.014, and the intervals against the best configuration of every other model also lay above zero. Pooled over all 120,000 test flights, the selected model found 13.5\% of the large delays, 7.3\% of the medium delays and 87.8\% of the small delays. The scheduled departure time was the most important input group. Shuffling it lowered macro-F1 by 0.017 with an SD of 0.014, while every other group changed the score by less than 0.003.
+
+\subsection{Improvement Experiment}\label{sec:res-improve}
+
+HGB with historical rates reached the highest macro-F1, 0.366, and RF with SMOTE and the same rates came second with 0.356. Fig.~\ref{fig:months} compares the best configurations of Stages~2 and 3 with the reference rules for each month. The mean gain of HGB over the Stage~2 reference was 0.017 with four of six months won. The pooled gain was 0.010, with a 95\% interval from 0.004 to 0.017.
+
+The interval excluded zero, but the mean gain stayed below the reference SD of 0.023. The decision rule therefore returned ``not better'' for HGB, and also for the other three configurations. The balance of errors did change. HGB found 25.0\% of the large delays and 28.4\% of the medium delays, but it flagged about 32,600 of 95,260 small delays as late, against about 11,700 for the Stage~2 reference.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_months.pdf}
+\caption{Macro-F1 per test month for the best configurations of Stages~2 and 3 and the two reference rules.}
+\label{fig:months}
+\end{figure}
+
+\subsection{Comparison With Earlier Studies}\label{sec:res-sota}
+
+Table~\ref{tab:sota} places the results next to those of the studies in Table~\ref{tab:lit}. The base paper is marked. The tasks, data and metrics differ, so the table shows how each study addressed the problem and is not a ranking. The base paper is the closest comparison, since the classes, models and metrics are the same, although the sample and the split differ. Its scores were approached with inputs known after departure, whereas the schedule-only scores of this research are much lower.
+
+\begin{table}[!t]
+\caption{Results of Earlier Studies and of This Research}\label{tab:sota}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\columnwidth}{@{}L{2.35cm}L{1.75cm}Y@{}}
+\toprule
+Study & Task & Reported result \\
+\midrule
+\textbf{Base paper}~\cite{albassam2025flight} & Three classes & Accuracy 0.90, F1 0.91, MCC 0.74, ROC-AUC 0.87 \\
+Atl{\i}o\u{g}lu et al.~\cite{atlioglu2020supervised} & Two classes & Weighted F1 0.816 (CART) \\
+Gui et al.~\cite{gui2020flight} & Two classes & Accuracy 0.902 (RF) \\
+G\"uvercin et al.~\cite{guvercin2021forecasting} & Airport series & MAPE 55\% below individual seasonal ARIMA models (best of three methods, maximum series) \\
+Kim and Park~\cite{kim2024prediction} & Two classes & Accuracy 0.749, 0.852 and 0.785 for three airports, 2 h ahead \\
+Bisandu et al.~\cite{bisandu2022social} & Classes not stated & Accuracy 0.936 and 0.925 \\
+Qu et al.~\cite{qu2023flight} & Five levels & Accuracy 0.898 and 0.914 \\
+Yuan et al.~\cite{yuan2025multi} & Regression & Mean absolute error 0.260 \\
+Kalliguddi and Leboulluec~\cite{kalliguddi2017predictive} & Regression & $R^2$ 0.94\textsuperscript{b} \\
+Meel et al.~\cite{meel2020predicting} & Regression & Mean squared error 3019.3 for arrival delay\textsuperscript{b} \\
+Cai et al.~\cite{cai2022deep} & Airport network & Mean absolute error 5.884\textsuperscript{b} \\
+Chen and Li~\cite{chen2019chained} & Classes not stated & Accuracy 0.867 for arrival delay\textsuperscript{b} \\
+\midrule
+This research, L2 (leaky), random split & Three classes & Accuracy 0.921, weighted F1 0.926, MCC 0.746 \\
+This research, L4, time-ordered & Three classes & Accuracy 0.718, macro-F1 0.349, MCC 0.055 \\
+This research, L4 and rates & Three classes & Accuracy 0.577, macro-F1 0.366, MCC 0.097 \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\footnotesize \textsuperscript{b}As quoted by the base paper. L2 contains the departure delay and is not a forecast.}
+\end{table}
+
+\subsection{Pipeline Results}\label{sec:res-pipeline}
+
+Table~\ref{tab:pipeline} reports the three workflow runs of the deployed release, read from the job logs. All jobs passed. The first Ansible run changed one item in each container and the second changed none, so the playbook was idempotent. The period from the start of the first job to the verified deployment was about nine minutes. The deploy job took more than half of it, because it waits for the five-minute update timer of the host. The live health endpoint reported the new version when the job ended.
+
+\begin{table}[!t]
+\caption{Pipeline Output for Release 1.0.0, Commit \texttt{b8e7f73}}\label{tab:pipeline}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}lYr@{}}
+\toprule
+Stage & Outcome & Time (s) \\
+\midrule
+Back-end workflow & 38 PHPUnit tests passed on each of three PHP versions; PHPStan level 8 passed & 15--19 \\
+Front-end workflow & 58 unit tests passed on each of two Node.js versions; lint and build passed & 54--66 \\
+Integration and Ansible & 19 Playwright tests passed; one change per container in run 1, none in run 2 & 123 \\
+Package & Two images pushed to GHCR & 94 \\
+Deploy & New version live; smoke tests passed & 297 \\
+\bottomrule
+\end{tabularx}
+\end{table}

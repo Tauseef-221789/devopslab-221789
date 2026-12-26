@@ -1,0 +1,186 @@
+\section*{Glossary}\label{sec:glossary}
+\phantomsection\pdfbookmark[1]{Glossary}{glossary}
+{\footnotesize
+\noindent\begin{tabularx}{\columnwidth}{@{}l@{\hspace{5pt}}Y@{\hspace{5pt}}l@{\hspace{5pt}}Y@{}}
+ADASYN & adaptive synthetic sampling & L0--L4 & input sets of the leakage ladder \\
+ADS-B & automatic dependent surveillance--broadcast & LR & logistic regression \\
+AI & artificial intelligence & LSTM & long short-term memory \\
+API & application programming interface & MAPE & mean absolute percentage error \\
+ARIMA & autoregressive integrated moving average & MCC & Matthews correlation coefficient \\
+AWS & Amazon Web Services & NB & naive Bayes \\
+BTS & Bureau of Transportation Statistics & PHP & PHP: Hypertext Preprocessor \\
+CART & classification and regression tree & REG-ARIMA & regression with ARIMA errors \\
+CNN & convolutional neural network & RF & random forest \\
+CV & cross-validation & ROC-AUC & area under the receiver operating characteristic curve \\
+DT & decision tree & ROS & random oversampling \\
+EC2 & Elastic Compute Cloud & RQ & research question \\
+FN, FP & false negative, false positive & SD & standard deviation \\
+GCN & graph convolutional network & SMOTE & synthetic minority oversampling technique \\
+GHCR & GitHub Container Registry & SVC & support vector classifier \\
+HGB & histogram gradient boosting & TP & true positive \\
+IEEE & Institute of Electrical and Electronics Engineers & US & United States \\
+KNN & $k$-nearest neighbors & XGBoost & extreme gradient boosting \\
+\end{tabularx}}
+
+\appendices
+\section{Hyperparameter Grids}\label{app:hyper}
+
+Table~\ref{tab:hyper} lists the grids. All other settings are the defaults of scikit-learn 1.9.1, except those stated in the Methodology, an iteration limit of 2,000 for LR and 300 boosting iterations for HGB. In Stage~1 the most frequent choices differed for two models: $C=10$ for LR and a depth of 8 for DT.
+
+\begin{table}[H]
+\caption{Grids and Values Selected Most Often}\label{tab:hyper}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Model & Parameter & Grid & Selected \\
+\midrule
+\tabinput{tables/tab_hyper.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\footnotesize \textsuperscript{a}Stage~3. All other models: Stage~2.}
+\end{table}
+
+\section{Remaining Results}\label{app:full}
+
+Tables~\ref{tab:repro}--\ref{tab:importance} list the results that are not shown in the main text, followed by class shares, a learning curve, confusion matrices and a diagnostic of KNN. Protocol departures, run times and deployment details are in the supplement (\code{paper/supplement} in the repository).
+
+\begin{table*}[!t]
+\caption{Stage 1: All Configurations, Random Split, Mean Over Five Seeds}\label{tab:repro}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}ll cccc ccc ccccc@{}}
+\toprule
+ & & \multicolumn{4}{c}{Base paper, reported\textsuperscript{a}} & \multicolumn{3}{c}{This research, L0} & \multicolumn{5}{c}{This research, L1} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}\cmidrule(l){10-14}
+Model & Sampler & Acc. & F1 & MCC & AUC & Acc. & F1\textsubscript{w} & MCC & Acc. & F1\textsubscript{w} & F1\textsubscript{m} & MCC & AUC \\
+\midrule
+\tabinput{tables/tab_reproduction.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\footnotesize \textsuperscript{a}Results tables of the base paper, which does not state how its F1 score is averaged. F1\textsubscript{w}, F1\textsubscript{m}: weighted and macro F1. AUC: ROC-AUC. SDs over the seeds are at most \input{tables/tab_reproduction_maxsd}\unskip.}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Stage 2: All Configurations, Time-Ordered Splits, Schedule Inputs}\label{tab:compare}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l cccc cccc c@{}}
+\toprule
+ & \multicolumn{4}{c}{Macro-F1 by resampling method} & \multicolumn{4}{c}{Best method of each model (bold)} & \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Model & none & ROS & SMOTE & ADASYN & Acc. & MCC & AUC & Train F1\textsubscript{m} & Gain (won)\textsuperscript{a} \\
+\midrule
+\tabinput{tables/tab_comparison.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\footnotesize \textsuperscript{a}Mean paired gain in macro-F1 of RF with SMOTE over the row, with the number of splits won.}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Stage 3: All Configurations Against RF With SMOTE From Stage 2}\label{tab:improve}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llc ccc c cc l@{}}
+\toprule
+ & & & \multicolumn{3}{c}{Difference per split} & Pooled difference & \multicolumn{2}{c}{Rule criteria\textsuperscript{a}} & \\
+\cmidrule(lr){4-6}\cmidrule(lr){8-9}
+Configuration & Inputs & Macro-F1 & Mean & SD & Won & [95\% interval] & Gain & Interval & Verdict \\
+\midrule
+\tabinput{tables/tab_improvement.tex}
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\footnotesize \textsuperscript{a}Gain: mean gain above the reference SD of 0.023. Interval: 95\% interval excludes zero; ``neg.''\ marks a loss.}
+\end{table*}
+
+\begin{table*}[!t]
+\begin{minipage}[t]{\columnwidth}
+\caption{Stage 4: Leakage Ladder for RF With ROS}\label{tab:ladder}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular}{@{}l ccc ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Random split} & \multicolumn{3}{c}{Time-ordered split} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Set & Acc. & F1\textsubscript{m} & MCC & Acc. & F1\textsubscript{m} & MCC \\
+\midrule
+\tabinput{tables/tab_ladder.tex}
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{\columnwidth}
+\caption{Input Importance of RF With SMOTE, Schedule Inputs}\label{tab:importance}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlr@{}}
+\toprule
+Rank & Input group & Drop in macro-F1 \\
+\midrule
+\tabinput{tables/tab_importance.tex}
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table*}
+
+\clearpage
+\subsection{Class Shares per Month}
+Fig.~\ref{fig:share} shows the share of medium and large delays among all completed flights of each sampled month. The combined share was between 17\% and 23\% in 2018 and 2019, fell to 4.9\% in April 2020 and returned to between 16\% and 25\% in the test months. The working sample contains 334,430 small, 36,581 medium and 28,989 large delays, 19 carriers, 380 airports, 615 days and 6,745 aircraft.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_class_share.pdf}
+\caption{Share of completed flights with medium and large delays per sampled month. The shaded months are the test months.}\label{fig:share}
+\end{figure}
+
+\subsection{Learning Curve}
+RF with SMOTE was refitted on 3,000 to 60,000 flights with the six test months held fixed (Fig.~\ref{fig:lc}). Macro-F1 was 0.329 at 3,000 flights, 0.342 at 15,000, 0.349 at 30,000 and 0.353 at 60,000. Doubling the working size added 0.004, about one sixth of the SD over the test months.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_learning_curve.pdf}
+\caption{Learning curve of RF with SMOTE on schedule inputs. Points are means and bars are SDs over six splits.}\label{fig:lc}
+\end{figure}
+
+\subsection{Error Distribution}
+Table~\ref{tab:cm} gives the confusion matrices of the best configurations of Stages~2 and 3, pooled over the six test months. Per test month, macro-F1 ranged from 0.312 (April 2022) to 0.376 (July 2022) for the Stage~2 configuration and from 0.327 (October 2021) to 0.384 (July 2022) for the Stage~3 configuration. Fig.~\ref{fig:cm} shows the recall per class of the Stage~3 configuration.
+
+\begin{table}[H]
+\caption{Confusion Matrices, Pooled Over 120,000 Test Flights}\label{tab:cm}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l rrr rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{RF + SMOTE (Stage 2)} & \multicolumn{3}{c}{HGB, rates (Stage 3)} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+True class & small & medium & large & small & medium & large \\
+\midrule
+\tabinput{tables/tab_confusion.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\columnwidth]{figures/fig_confusion.pdf}
+\caption{Row-normalized confusion matrix of HGB with historical rates.}\label{fig:cm}
+\end{figure}
+
+\subsection{Diagnostic of KNN}
+KNN was the weakest model of Stage~1, as in the base paper. A check added after the results were seen located the cause in the scaling. The departure delay ranges from $-72$ to 2,688 minutes, so 95\% of flights fall within the lowest 5\% of its scaled range, and the distance between flights is dominated by the schedule inputs. With L1 inputs, $k=15$ and ROS, a quantile transformation raised accuracy from 0.493 to 0.933 and MCC from 0.130 to 0.767 on the five random splits. Removing the flight number, the date, the origin and the destination raised accuracy only to 0.616.
+
+\par
