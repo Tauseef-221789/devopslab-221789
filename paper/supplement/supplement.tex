@@ -1,0 +1,91 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,microtype}
+\usepackage[obeyspaces,spaces]{url}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xcolor}
+\DeclareUrlCommand\code{\urlstyle{tt}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\emergencystretch=2em
+\raggedbottom
+\begin{document}
+\title{Supplement to ``Flight Delay Classification Without Post-Departure Information: A Leakage Audit and Time-Ordered Reproduction''}
+\author{Tauseef Ahmad%
+\thanks{Version 2.0, December 2026. Supplement to the manuscript prepared for IEEE Access.}}
+\markboth{Ahmad: Supplement, Version 2.0}{Ahmad: Supplement, Version 2.0}
+\maketitle
+
+\section{Departures From the Plan}
+The decision log is \code{reports/decisions.md}. These points differ from the plan written before the experiments or were recorded afterwards.
+\begin{itemize}
+\item SVC was fitted on 10,000 flights in Stage~1 and 5,000 in Stage~2, because one fit on 30,000 flights with ROS had not finished after six minutes, and one resampled fit on 10,000 schedule-only flights took about 38 minutes. SVC runs already finished in Stage~2 at 10,000 flights were discarded and rerun. Their values are kept in \code{reports/stage2_svc10k_discarded.jsonl}.
+\item The learning curve stops at 60,000 flights. A planned point at 160,000 was dropped because of its run time.
+\item Tuning on a subset of 10,000 training flights was part of the code from the first run but was logged later.
+\item The departure-hour rule predicts the class with the highest share relative to its overall share. The log had named the most frequent class per hour, which equals the majority rule.
+\item The Stage~3 configuration with the highest mean was named the primary one after the rule was recorded. The rule was applied to all four configurations, so no verdict depends on this choice.
+\end{itemize}
+A results table of unknown origin existed in the repository before the rules were written. It was not used. The rules are therefore described as fixed in advance and not as preregistered.
+
+\section{Run Times and Environment}
+All experiments ran on a four-core Intel Pentium Silver N6000 processor at 1.10~GHz with 6.4~GB of memory under Linux, with Python 3.11.2, scikit-learn 1.9.1, imbalanced-learn 0.14.2, pandas 3.1.1, NumPy 2.4.6 and SciPy 1.17.1. The random splits use seeds 2026 to 2030, and time-ordered split $s$ uses seed $2025+s$. Table~\ref{tab:rt} gives the fitting times. Stage~1 and Stage~2 times are inflated, because several threads ran inside each parallel worker. Stage~4 counts only its own fits and reuses runs of Stages~1 and 2.
+
+\begin{table}[!h]
+\caption{Fitted Configurations and Fitting Time}\label{tab:rt}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Stage & Fits & Sum (h) & Longest fit (min) \\
+\midrule
+\tabinput{../tables/tab_runtime.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Containers and Deployment}
+Table~\ref{tab:dep} describes the deployment. Items marked R come from the repository's records and were not checked in the cloud console. Items marked O were observed on December 21, 2026, on build 1.0.0+d514f74, an earlier build than the release reported in the paper. Response times come from 20 sequential requests by a client outside Australia and mostly reflect the network distance.
+
+\begin{table}[!h]
+\caption{Deployment Details}\label{tab:dep}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lYc@{}}
+\toprule
+Item & Value & Source \\
+\midrule
+Host & \code{t3.micro}, Ubuntu 24.04 LTS, \code{ap-southeast-2} & R \\
+Storage & 12~GiB & R \\
+Open port & 80 only; back end reachable through the proxy & R \\
+Update & host timer, every five minutes & R \\
+Back-end image & \code{php:8.3-apache}, 177.3~MiB compressed & O \\
+Front-end image & \code{nginx:1.27-alpine}, 20.7~MiB compressed & O \\
+\code{/api/health} & median 399.0~ms & O \\
+\code{/api/summary} & median 409.5~ms & O \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The back end runs with a read-only file system, dropped Linux capabilities and no new privileges. The deployment uses HTTP without encryption. The pipelines contain no dependency audit and no image scan.
+
+\section{Reproducing the Results}
+Run these commands from the repository root, in this order. \code{analyze.py stage2} writes the selected configuration that Stage~3 reads.
+\begin{enumerate}
+\item \code{bash scripts/download_bts.sh data/raw}
+\item \code{python research/prepare_data.py}
+\item \code{python research/run_stages.py stage1}
+\item \code{SVC_ROWS=5000 python research/run_stages.py stage2}
+\item \code{python research/analyze.py stage2}
+\item \code{python research/run_stages.py stage3}
+\item \code{python research/run_stages.py stage4}
+\item \code{python research/extra_analyses.py learning RF SMOTE pre}
+\item \code{python research/extra_analyses.py importance RF SMOTE pre}
+\item \code{python research/knn_diagnostic.py}
+\item \code{python research/data_checks.py}
+\item \code{python research/analyze.py all}
+\item \code{python paper/make_tables.py}
+\item \code{python paper/make_figures.py}
+\end{enumerate}
+\end{document}

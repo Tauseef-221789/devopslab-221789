@@ -1,0 +1,233 @@
+\section{Methodology}\label{sec:method}
+
+Fig.~\ref{fig:method} shows the detailed workflow. The final output of the workflow is a set of result files, from which the results tables and charts of this paper are generated. The rules for data, splits, metrics and model selection were written in a decision log before the experiments. Later departures from that log are listed in the supplement.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  b/.style={blk, text width=28mm, minimum height=10.5mm},
+  t/.style={blk, text width=21.5mm, minimum height=9.5mm}]
+\node[b, fill=cBlue]   (dl)  at (0,0)     {Download monthly\\flight records};
+\node[b, fill=cBlue]   (cl)  at (3.55,0)   {Remove canceled and\\diverted flights};
+\node[b, fill=cBlue]   (sa)  at (7.1,0)   {Derive previous-leg\\delay, draw sample};
+\node[b, fill=cBlue]   (lb)  at (10.65,0)  {Assign delay class};
+\node[b, fill=cRed]    (lg)  at (14.2,0) {Leakage guard: group\\inputs by time known};
+\node[b, fill=cYellow] (sp)  at (14.2,-2.75) {Split: random or\\time-ordered};
+\node[t, fill=cOrange] (en) at (10.95,-2.2) {Encode and scale};
+\node[t, fill=cOrange] (re) at (8.05,-2.2) {Resample or\\weight classes};
+\node[t, fill=cOrange] (tu) at (5.15,-2.2) {Tune on\\inner folds};
+\node[t, fill=cOrange] (fi) at (2.25,-2.2) {Refit selected\\setting};
+\node[lbl, text width=60mm, align=center] (cap) at (6.6,-3.15) {\textbf{Fitted on the training part only}};
+\begin{scope}[on background layer]
+\node[draw=cOrangeD, dashed, line width=0.8pt, rounded corners=3pt, fill=cOrange!25, fit=(en)(re)(tu)(fi)(cap), inner sep=5pt] (tr) {};
+\end{scope}
+\node[b, fill=cGreen]  (ev)  at (0,-5.35)     {Score the untouched\\test part};
+\node[b, fill=cGreen]  (cmp)  at (3.55,-5.35)   {Compare with\\reference rules};
+\node[b, fill=cGreen]  (bs) at (7.1,-5.35)   {Day-block bootstrap\\and decision rule};
+\node[b, fill=cGreen]  (rf)  at (10.65,-5.35)  {Write result files,\\tables and figures};
+\node[b, fill=cPurple] (ap)  at (14.2,-5.35) {Serve results in the\\deployed application};
+\draw[flow] (dl)--(cl); \draw[flow] (cl)--(sa); \draw[flow] (sa)--(lb); \draw[flow] (lb)--(lg);
+\draw[flow] (lg)--(sp);
+\draw[flow] (sp.west |- en)--(en); \draw[flow] (en)--(re); \draw[flow] (re)--(tu); \draw[flow] (tu)--(fi);
+\draw[flow] (fi.west) -| node[lbl, pos=0.75, left, font=\footnotesize] {model} (ev.north);
+\draw[flow] (sp.south) -- ++(0,-0.75) -| node[lbl, pos=0.25, below, font=\footnotesize] {test part} ([xshift=6mm]ev.north);
+\draw[flow] (ev)--(cmp); \draw[flow] (cmp)--(bs); \draw[flow] (bs)--(rf); \draw[flow] (rf)--(ap);
+\end{tikzpicture}
+\caption{Detailed methodology: working pipeline from the public records to the deployed results. Colors mark data preparation (blue), leakage guard (red), split (yellow), training (orange), evaluation (green) and delivery (purple).}
+\label{fig:method}
+\end{figure*}
+
+\subsection{Data Source and Sample}\label{sec:data}
+
+The data are the monthly on-time performance files of the BTS~\cite{bts2022ontime}. They are the original source of the copy used by the base paper, need no account and include the aircraft tail number, from which the delay of the previous leg is derived. This research uses January, April, July and October of each year from 2018 to 2022, so that every season of every year is represented while the data fit in the memory of the computer used. Canceled and diverted flights are removed because they have no arrival delay.
+
+The 20 files hold 10,766,193 records, of which 318,701 are canceled and 24,801 are diverted flights. From the 10,422,691 completed flights, 20,000 are drawn at random per month, which gives 400,000 flights. Equal monthly samples keep the test months at the same size and prevent busy months from dominating. With $a_i$ the arrival delay of flight $i$ in minutes, the class follows the thresholds of the base paper~\cite{albassam2025flight}:
+\begin{equation}
+y_i=\begin{cases}\text{small} & a_i<15,\\ \text{medium} & 15\le a_i<45,\\ \text{large} & a_i\ge 45.\end{cases} \label{eq:class}
+\end{equation}
+In the sample, 83.6\% of flights are small, 9.1\% medium and 7.2\% large delays.
+
+\subsection{Data Leakage and Prevention}\label{sec:leak}
+
+Leakage occurs when an input carries information about the target that is not legitimately available at prediction time~\cite{kaufman2012leakage}. The delay category is the label itself and is removed in every experiment. Three further groups leak. The arrival delay defines the class. The five delay-cause minutes add up exactly to the arrival delay of every flight that arrives at least 15 minutes late, and they are zero for all other flights. The actual times, the departure delay and the taxi times are known only once the flight is under way.
+
+The leakage guard asks when each input becomes known and yields the five input sets in Table~\ref{tab:ladder-inputs}. Sets L0 to L3 are cumulative removals. Set L4 contains only fields that are published before the flight. The base paper lists two inputs without defining them, so their definitions are assumptions of this research. The previous-leg delay is the arrival delay of the preceding scheduled flight of the same aircraft on the same day, and zero if there is none. The departure-hour bin divides the day into six bins of four hours.
+
+The delay of the previous leg is excluded from L4 because it is unknown at a fixed lead time, and the flight date is excluded because every later test date lies outside the training range.
+
+\begin{table}[!t]
+\caption{Input Sets of the Leakage Ladder}\label{tab:ladder-inputs}
+\centering
+\footnotesize
+\begin{tabularx}{\columnwidth}{@{}lYr@{}}
+\toprule
+Set & Content & Inputs \\
+\midrule
+L0 & All inputs listed by the base paper except the label & 24 \\
+L1 & L0 without the arrival delay & 23 \\
+L2 & L1 without the five delay-cause minutes & 18 \\
+L3 & L2 without actual departure and arrival times, departure delay, taxi-out and taxi-in times; keeps the previous-leg delay and the flight date & 13 \\
+L4 & Schedule only: month, day of week, day of year, carrier, flight number, origin, destination, scheduled departure and arrival times, departure-hour bin, scheduled elapsed time, distance & 12 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three further steps prevent leakage through the workflow. Scaling limits, category codes and synthetic rows are derived from training rows only. Tuning uses inner folds of the training part, so the test part has no influence on any setting. Historical rates for a training flight are counted in the other months of the window, so that its own label does not enter the counts. No label of a test month enters any input.
+
+\subsection{Experimental Stages}\label{sec:stages}
+
+\textit{Stage 1, reproduction,} runs the six classifiers with the three resampling methods on L0 and L1. It draws 37,500 flights, splits them at random into 80\% training and 20\% test flights with the same class shares in both parts, in the ratio of the base paper, and repeats this with five seeds. \textit{Stage 2, model comparison,} uses L4 and time-ordered splits and adds a variant without resampling, which gives 24 configurations. \textit{Stage 3, improvement,} adds historical delay rates and HGB on the same splits. \textit{Stage 4, leakage ladder,} runs RF with ROS, one of the two best configurations of the base paper, on L0 to L4 under both splits.
+
+The time-ordered protocol follows the rolling-origin principle~\cite{tashman2000out}. Let $p_1,\dots,p_{20}$ be the sampled months in calendar order. For split $s=1,\dots,6$, the test month is $T_s=p_{14+s}$ and the training window is
+\begin{equation}
+W_s=\{p_{6+s},\dots,p_{13+s}\}. \label{eq:window}
+\end{equation}
+The window covers two years, so each season appears twice. The test months run from July 2021 to October 2022. Each fit uses 30,000 flights, except for SVC, which uses 10,000 in Stage~1 and 5,000 in Stage~2 because its training time grows steeply with the number of rows. All 20,000 sampled flights of the test month are scored.
+
+\subsection{Preprocessing and Resampling}\label{sec:prep}
+
+Carrier and airport codes become integers learned from the training rows, and unseen codes receive $-1$. One-hot encoding is avoided because 380 airports would add several hundred columns. Each input $j$ of flight $i$ is then scaled to the unit interval, as in the base paper~\cite{albassam2025flight}, with limits taken over the training rows $k$:
+\begin{equation}
+x'_{ij}=\frac{x_{ij}-\min_k x_{kj}}{\max_k x_{kj}-\min_k x_{kj}}. \label{eq:minmax}
+\end{equation}
+
+ROS duplicates minority rows until the classes are balanced. SMOTE places a new row between a minority row $\mathbf{x}_i$ and one of its five nearest minority neighbors $\mathbf{x}_{nn}$~\cite{chawla2002smote}:
+\begin{equation}
+\mathbf{x}_{\mathrm{new}}=\mathbf{x}_i+\lambda(\mathbf{x}_{nn}-\mathbf{x}_i),\qquad \lambda\sim U(0,1). \label{eq:smote}
+\end{equation}
+ADASYN uses the same interpolation, but the number of new rows for $\mathbf{x}_i$ is proportional to the share of other-class rows among its $K=5$ nearest neighbors~\cite{he2008adasyn}:
+\begin{equation}
+r_i=\Delta_i/K, \label{eq:adasyn}
+\end{equation}
+where $\Delta_i$ is the number of neighbors from other classes.
+
+\subsection{Models and Historical Rates}\label{sec:models}
+
+The six classifiers of the base paper are kept so that the reproduction uses the same model set. All of them are fitted with scikit-learn~\cite{pedregosa2011scikit} and tuned over the small grids given in Appendix~\ref{app:hyper}. RF uses 200 trees, SVC a radial basis kernel and NB Gaussian densities. HGB is added in Stage~3 because it is a strong method for tabular data and handles imbalance through class weights, without synthetic flights. The weight of class $c$ is $w_c=n/(3n_c)$ for $n_c$ of $n$ training flights, the balanced setting of the library.
+
+Two reference rules set the floor. The majority rule always predicts a small delay. The departure-hour rule predicts, for each scheduled hour, the class whose share in that hour is highest relative to its overall share in the training window. With $q_{h,c}$ the share of class $c$ in hour $h$ and $\pi_c$ its overall share, the rule is
+\begin{equation}
+\hat y(h)=\arg\max_c\, q_{h,c}/\pi_c. \label{eq:hour}
+\end{equation}
+A model that does not beat this one-input rule adds no practical value.
+
+Stage~3 adds the shares of medium and large delays per origin, destination, carrier, route, origin and departure-hour bin, and flight number. Each rate is smoothed toward the overall share, following the scheme for categories with many values in~\cite{micci2001preprocessing}:
+\begin{equation}
+\hat r_{g,c}=\frac{n_{g,c}+m\,\pi_c}{n_g+m}, \label{eq:rate}
+\end{equation}
+where $n_g$ is the number of counted flights with key $g$, $n_{g,c}$ the number of those in class $c$, $\pi_c$ the share of class $c$ in the whole window and $m=50$ the smoothing weight. All window flights are counted for a test flight, and the flights of the other seven months for a training flight.
+
+Algorithm~\ref{alg:eval} states the procedure for one time-ordered split. Tuning uses a random subset of 10,000 training flights to limit the run time. Each of the last three months of the window serves once as validation month, with earlier months as training data. In the random protocol, three stratified folds replace these monthly folds.
+
+\begin{algorithm}[!t]
+\caption{Leakage-Safe Evaluation of One Time-Ordered Split}\label{alg:eval}
+\footnotesize
+\begin{algorithmic}[1]
+\Require split $s$; input set $L$; classifier $M$ with grid $\Theta$; resampling method $R$, which may be none
+\Ensure test metrics of $M$ on month $T_s$
+\State $D \gets$ random training flights from $W_s$, restricted to $L$
+\State \textbf{if} Stage 3 with rates \textbf{then} add the rates of \eqref{eq:rate} to $D$ and $T_s$
+\State learn category codes on $D$ and apply them to $D$ and $T_s$
+\State \textbf{if} $M$ is SVC \textbf{then} reduce $D$ to a random subset of 5,000 flights
+\State $D' \gets$ random tuning subset of $D$
+\For{each $\theta \in \Theta$}
+  \For{$j = 1$ \textbf{to} $3$}
+    \State $V_j \gets$ flights of $D'$ in month $p_{10+s+j}$
+    \State $A_j \gets$ flights of $D'$ in months before $p_{10+s+j}$
+    \State fit scaling $\varphi_j$ on $A_j$; fit $M_\theta$ on $R(\varphi_j(A_j))$
+    \State $a_j(\theta) \gets F1_{\mathrm{macro}}$ of $M_\theta$ on $\varphi_j(V_j)$
+  \EndFor
+\EndFor
+\State $\theta^\ast \gets \arg\max_\theta \frac{1}{3}\sum_{j=1}^{3} a_j(\theta)$
+\State fit scaling $\varphi$ on $D$; fit $M_{\theta^\ast}$ on $R(\varphi(D))$
+\State \Return metrics of $M_{\theta^\ast}$ on $\varphi(T_s)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Metrics and Decision Rule}\label{sec:metrics}
+
+Table~\ref{tab:formulas} defines every metric with its source. Accuracy, F1, MCC and ROC-AUC are the metrics of the base paper. Macro-F1 is the primary metric of this research because it gives medium and large delays the same weight as small delays.
+
+\begin{table}[!t]
+\caption{Evaluation Formulas and Their Sources}\label{tab:formulas}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.9}
+\begin{tabular}{@{}l@{\hspace{5pt}}l@{\hspace{5pt}}r@{}}
+\toprule
+Metric & Formula & Source \\
+\midrule
+Accuracy & $\displaystyle t/n$ & \cite{chicco2020advantages} \\
+Precision & $\displaystyle P_c=\frac{\mathrm{TP}_c}{\mathrm{TP}_c+\mathrm{FP}_c}$ & \cite{sokolova2009systematic} \\
+Recall & $\displaystyle R_c=\frac{\mathrm{TP}_c}{\mathrm{TP}_c+\mathrm{FN}_c}$ & \cite{sokolova2009systematic} \\
+F1 score & $\displaystyle F1_c=\frac{2P_cR_c}{P_c+R_c}$ & \cite{chicco2020advantages} \\
+Macro-F1 & $\displaystyle F1_{\mathrm{macro}}=\frac{1}{3}\sum_c F1_c$ & \cite{pedregosa2011scikit} \\
+Weighted F1 & $\displaystyle F1_{\mathrm{w}}=\sum_c \frac{t_c}{n}F1_c$ & \cite{pedregosa2011scikit} \\
+MCC & $\displaystyle \frac{t\,n-\sum_c p_c t_c}{\sqrt{(n^2-\sum_c p_c^2)(n^2-\sum_c t_c^2)}}$ & \cite{gorodkin2004comparing} \\
+ROC-AUC & $\displaystyle \frac{1}{3}\sum_c \big[\Pr(z_c^{+}>z_c^{-})+\tfrac{1}{2}\Pr(z_c^{+}=z_c^{-})\big]$ & \cite{hand2001simple} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\columnwidth}{\footnotesize $\mathrm{TP}_c$, $\mathrm{FP}_c$, $\mathrm{FN}_c$: true positives, false positives and false negatives of class $c$; $n$: test flights; $t$: correctly classified flights; $t_c$, $p_c$: flights in and predicted as class $c$; $z_c^{+}$, $z_c^{-}$: score for class $c$ of a random flight inside and outside $c$. The one-versus-rest average replaces the pairwise average of the source. The two F1 averages are defined as in the library used.}
+\end{table}
+
+Two configurations are compared on identical test flights. Flights on the same day are dependent, so the uncertainty of the pooled difference comes from a bootstrap over whole test days, an adaptation of the block bootstrap~\cite{kunsch1989jackknife}. Algorithm~\ref{alg:rule} gives the interval and the decision rule. A Stage~3 configuration counts as better only if its mean gain exceeds the split-to-split standard deviation (SD) of the selected Stage~2 configuration and the 95\% interval lies above zero.
+
+\begin{algorithm}[!t]
+\caption{Decision Rule With Day-Block Bootstrap}\label{alg:rule}
+\footnotesize
+\begin{algorithmic}[1]
+\Require predictions of candidate $a$ and reference $b$ on the $N$ test days of six splits; number of resamples $B=2000$
+\Ensure verdict on candidate $a$
+\State $\bar d \gets$ mean over splits of $F1_{\mathrm{macro}}(a)-F1_{\mathrm{macro}}(b)$
+\State $\sigma_b \gets$ SD over splits of $F1_{\mathrm{macro}}(b)$
+\For{$i = 1$ \textbf{to} $B$}
+  \State $Q_i \gets$ $N$ test days drawn with replacement
+  \State $\Delta_i \gets F1_{\mathrm{macro}}(a)-F1_{\mathrm{macro}}(b)$ on all flights of $Q_i$
+\EndFor
+\State $[l,u] \gets$ 2.5th and 97.5th percentiles of $\{\Delta_i\}$
+\State \Return better \textbf{if} $\bar d>\sigma_b$ \textbf{and} $l>0$, \textbf{else} not better
+\end{algorithmic}
+\end{algorithm}
+
+Input importance is measured by permutation on the last month of each training window, with the model fitted on the seven months before it. The importance of a group $G$ of related inputs is the loss in macro-F1 when its columns are shuffled together~\cite{fisher2019all}:
+\begin{equation}
+I_G=F1_{\mathrm{macro}}(\mathbf X)-\frac{1}{5}\sum_{r=1}^{5}F1_{\mathrm{macro}}\big(\mathbf X^{(r)}_{\pi(G)}\big), \label{eq:perm}
+\end{equation}
+where $\mathbf X^{(r)}_{\pi(G)}$ is the validation data after the $r$th shuffle of $G$.
+
+\subsection{Course Pipeline}\label{sec:devops}
+
+The results are presented by a web application with an Angular interface and an API written in PHP. Fig.~\ref{fig:cicd} shows the pipeline that builds, tests, configures, packages and deploys it. The pipeline ensures that no version is published unless the complete system has passed its integration tests.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  s/.style={blk, text width=20mm, minimum height=16mm, font=\scriptsize},
+  h/.style={font=\footnotesize\bfseries, text=cLine}]
+\foreach \i/\n/\c/\t in {
+ 0/Source/cBlue/{Git branches,\\pull requests\\on GitHub},
+ 1/Build/cYellow/{Lint, type check,\\static analysis,\\build},
+ 2/Unit test/cYellow/{PHPUnit and\\Karma on several\\versions},
+ 3/Integration/cOrange/{Docker Compose\\stack, Playwright\\end-to-end tests},
+ 4/Configure/cRed/{Ansible playbook\\on running\\containers, twice},
+ 5/Package/cGreen/{Versioned images\\in the container\\registry},
+ 6/Deploy/cPurple/{Cloud host pulls\\images; health and\\smoke checks}}
+ {\node[s, fill=\c] (n\i) at (2.55*\i,0) {\t}; \node[h] at (2.55*\i,1.05) {\n};}
+\foreach \a/\b in {0/1,1/2,3/4,4/5,5/6} \draw[flow] (n\a)--(n\b);
+\draw[flow] ([xshift=8.5mm]n0.north) -- ++(0,0.75) -| ([xshift=-9mm]n3.north);
+\draw[decorate, decoration={brace, mirror, amplitude=4pt}, draw=cLine] ([yshift=-1.5mm]n1.south west) -- node[lbl, below=5pt] {GitHub Actions: component workflows} ([yshift=-1.5mm]n2.south east);
+\draw[decorate, decoration={brace, mirror, amplitude=4pt}, draw=cLine] ([yshift=-1.5mm]n3.south west) -- node[lbl, below=5pt] {GitHub Actions: integration workflow} ([yshift=-1.5mm]n6.south east);
+\end{tikzpicture}
+\caption{Course pipeline from version control to deployment. The component workflows run in parallel with the integration workflow and report on each part; they do not block a release. Within the integration workflow, each stage runs only if the previous one has passed.}
+\label{fig:cicd}
+\end{figure*}
+
+\textit{Build and unit test.} The back end and the front end have separate GitHub Actions workflows with path filters, so a change to one component does not start the other. The back-end workflow checks the syntax, runs static analysis with PHPStan at level 8 and executes the PHPUnit tests on three PHP versions. The front-end workflow runs the linter, a type check, unit tests in a headless browser and a production build on two Node.js versions.
+
+\textit{Integration.} A third workflow builds both container images from multi-stage files, starts them with Docker Compose, waits for the health checks and runs Playwright tests against the real API and interface. These tests cover the results view, the account flow, the prediction form and failure handling.
+
+\textit{Configuration with Ansible.} An inventory lists the two running containers, and a playbook installs and verifies a monitoring tool in both. The containers have no Python, so the playbook uses the raw module and selects the package manager of each image. The workflow runs the playbook twice and fails unless the second run reports no change, which tests idempotence. Production containers are read-only, so this step runs inside the workflow on containers started without that restriction.
+
+\textit{Package and deploy.} On the main branch only, the images are built with a semantic version tag and a commit tag and pushed to the GitHub Container Registry (GHCR). An Amazon Web Services (AWS) Elastic Compute Cloud (EC2) instance checks for new images every five minutes. The pipeline therefore stores no cloud credentials. The deploy job waits until the public health endpoint reports the new version and then runs smoke tests. The experiments themselves run offline, because a full run takes several hours.
