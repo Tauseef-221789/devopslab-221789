@@ -358,11 +358,13 @@ is not evidence of model accuracy. The deployed application serves the pre-exist
 ## 6. Paper and target journal
 
 - Author: Tauseef Ahmad (221789), Department of Creative Technology, Air University, Islamabad, Pakistan (221789@students.au.edu.pk).
-- Paper (PDF): https://github.com/Tauseef-221789/devopslab-221789/blob/main/paper/Journal_Manuscript.pdf
+- Paper, version 2.0 (PDF): https://github.com/Tauseef-221789/devopslab-221789/blob/main/paper/Journal_Manuscript.pdf
+  (also saved as `paper/Journal_Manuscript_v2.pdf`; supplement in `paper/supplement/`)
+- Version 1 of the paper is kept unchanged in [`paper/archive/v1/`](paper/archive/v1/).
 - LaTeX source: https://github.com/Tauseef-221789/devopslab-221789/blob/main/paper/main.tex (sections in
   [`paper/sections/`](paper/sections/), build instructions in [`paper/README.md`](paper/README.md))
 - **Target journal: IEEE Access**, written in the IEEEtran journal template (`\documentclass[journal]{IEEEtran}`).
 
-The manuscript reports the four stages above, the leakage ladder, the decision log and the limits, and describes the
-deployed system with the same figures as sections 4 and 5. To regenerate it, follow "Reproduce the research
+The manuscript reports the four stages above, the leakage ladder and the limits, and describes the delivery pipeline;
+departures from the decision log and deployment details are in the supplement. To regenerate it, follow "Reproduce the research
 results" in section 3.

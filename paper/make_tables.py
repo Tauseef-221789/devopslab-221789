@@ -88,7 +88,7 @@ def table_comparison():
     for r in d["reference"]:
         key = [k for k, v in refmap.items() if v == r["model"]][0]
         p = paired[key]
-        cells = [r["model"], pm(r["f1_macro_mean"], r["f1_macro_sd"]), "--", "--", "--",
+        cells = [r["model"].replace("Majority class", "Majority rule"), pm(r["f1_macro_mean"], r["f1_macro_sd"]), "--", "--", "--",
                  f(r["accuracy_mean"]), f(r["mcc_mean"]), f(r["roc_auc_mean"]), "--", f"{p['mean_diff']:+.3f} ({p['wins']}/{p['n_splits']})"]
         lines.append(" & ".join(cells) + r" \\")
     (OUT / "tab_comparison.tex").write_text("\n".join(lines) + "\n")
@@ -118,31 +118,12 @@ def table_improvement():
 def table_importance():
     d = load("feature_importance.json")
     rank = d["ranking"]
-    readable = {"Origin": "origin code", "Dest": "destination code", "Reporting_Airline": "carrier code",
-                "Flight_Number_Reporting_Airline": "flight number", "CRSDepTime": "scheduled departure", "DepHourBin": "hour bin",
-                "CRSArrTime": "scheduled arrival", "Month": "month", "DayOfYear": "day of year", "DayOfWeek": "day of week",
-                "Distance": "distance", "CRSElapsedTime": "scheduled elapsed time"}
-
-    use_rates = d["features"] == "hist"
-
-    def members(g):
-        out = []
-        for x in g["members"]:
-            if x.startswith("hr_") and not use_rates:
-                continue
-            if x.startswith("hr_"):
-                if "rates" not in out:
-                    out.append("rates")
-            else:
-                out.append(readable.get(x, x))
-        return ", ".join(out)
     def val(x):
         v = f"{x:.4f}"
         return "0.0000" if v == "-0.0000" else v.replace("-", "$-$")
 
-    rows = [f"{i + 1} & {g['group'].replace('block time', 'elapsed time')} & {members(g)} & {val(g['mean_drop'])}\\,$\\pm$\\,{g['sd_drop']:.4f} \\\\" for i, g in enumerate(rank)]
+    rows = [f"{i + 1} & {g['group'].replace('block time', 'elapsed time')} & {val(g['mean_drop'])}\\,$\\pm$\\,{g['sd_drop']:.4f} \\\\" for i, g in enumerate(rank)]
     (OUT / "tab_importance.tex").write_text("\n".join(rows[:10]) + "\n")
-    (OUT / "tab_importance_full.tex").write_text("\n".join(rows) + "\n")
 
 
 def table_ladder():
@@ -188,8 +169,43 @@ def table_runtime():
     (OUT / "tab_runtime.tex").write_text("\n".join(lines) + "\n")
 
 
+def table_confusion():
+    a = load("stage2_comparison.json")["subgroups_selected"]["confusion_rows_true_cols_pred"]
+    b = load("stage3_improvement.json")["subgroups_primary"]["confusion_rows_true_cols_pred"]
+    lines = [" & ".join([c] + [f"{v:,}" for v in a[i] + b[i]]) + r" \\" for i, c in enumerate(["small", "medium", "large"])]
+    (OUT / "tab_confusion.tex").write_text("\n".join(lines) + "\n")
+
+
+def table_best():
+    """Best and second-best configurations of each stage (macro-F1), plus the two reference rules."""
+    def row(name, r, cells=None):
+        return f"{name} & {f(r['accuracy_mean'])} & {pm(r['f1_macro_mean'], r['f1_macro_sd'])} & {f(r['mcc_mean'])} & {f(r['roc_auc_mean'])} \\\\"
+
+    def head(txt):
+        return f"\\multicolumn{{5}}{{@{{}}l}}{{\\textit{{{txt}}}}} \\\\"
+
+    s1 = load("stage1_reproduction.json")["rows"]
+    s2 = load("stage2_comparison.json")
+    s3 = load("stage3_improvement.json")
+    top = lambda rows: sorted(rows, key=lambda r: -r["f1_macro_mean"])[:2]
+    name3 = {"HGB/none/H": "HGB, rates", "RF/SMOTE/H": "RF + SMOTE, rates", "HGB/none/P": "HGB", "RF/ROS/H": "RF + ROS, rates"}
+    lines = [head("Stage 1, random split, L0 (18 configurations)")]
+    l0 = [r for r in s1 if r["features"].startswith("L0")]
+    assert sum(r["f1_macro_mean"] == 1.0 for r in l0) == 6, "DT and RF tie at 1.000 with every sampler"
+    lines.append(row("DT and RF, all samplers (tie)", top(l0)[0]))
+    lines.append(head("Stage 1, random split, L1 (18 configurations)"))
+    lines += [row(f"{r['model']} + {r['sampler']}", r) for r in top([r for r in s1 if r["features"].startswith("L1")])]
+    lines.append(head("Stage 2, time-ordered split, L4 (24 configurations)"))
+    lines += [row(f"{r['model']} + {r['sampler']}", r) for r in top(s2["rows"])]
+    lines.append(head("Stage 3, time-ordered split, L4 plus additions (4 configurations)"))
+    lines += [row(name3[r["config"]], r) for r in top(s3["rows"])]
+    lines.append(head("Reference rules, time-ordered split"))
+    lines += [row(r["model"].replace("Majority class", "Majority rule"), r) for r in s2["reference"]]
+    (OUT / "tab_best.tex").write_text("\n".join(lines) + "\n")
+
+
 if __name__ == "__main__":
-    for fn in [table_reproduction, table_comparison, table_improvement, table_importance, table_ladder, table_hyper, table_runtime]:
+    for fn in [table_best, table_confusion, table_reproduction, table_comparison, table_improvement, table_importance, table_ladder, table_hyper, table_runtime]:
         try:
             fn()
             print("ok", fn.__name__)
